@@ -11,6 +11,7 @@ val PurpleGrey40 = Color(0xFF625b71)
 val Pink40 = Color(0xFF7D5260)
 
 val ScreenBackground = Color(0xFFFEF7FF)
+val ScreenBackgroundDark = Color(0xFF141218)
 
 val BottomNavBorder = Color(0xFFC4C7C5)
 val BottomNavItemSelected = Color(0xFF1D1B20)

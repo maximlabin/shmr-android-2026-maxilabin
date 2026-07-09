@@ -139,6 +139,8 @@ obj/
 .cproject
 .settings/
 
+.claude
+
 # mpeltonen/sbt-idea plugin
 .idea_modules/
 

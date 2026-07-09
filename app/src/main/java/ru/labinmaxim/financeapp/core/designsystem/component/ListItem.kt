@@ -16,10 +16,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 
-/**
- * Base building block for homogeneous rows across screens (expenses, income, accounts).
- * Every row is composed of the same three slots so screens only differ in what they put inside.
- */
 @Composable
 fun ListItem(
     modifier: Modifier = Modifier,

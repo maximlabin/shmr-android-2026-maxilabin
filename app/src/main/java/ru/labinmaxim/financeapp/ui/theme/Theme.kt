@@ -2,6 +2,7 @@ package ru.labinmaxim.financeapp.ui.theme
 
 import android.app.Activity
 import android.os.Build
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
@@ -13,7 +14,9 @@ import androidx.compose.ui.platform.LocalContext
 private val DarkColorScheme = darkColorScheme(
     primary = Purple80,
     secondary = PurpleGrey80,
-    tertiary = Pink80
+    tertiary = Pink80,
+    background = ScreenBackgroundDark,
+    surface = ScreenBackgroundDark,
 )
 
 private val LightColorScheme = lightColorScheme(
@@ -22,13 +25,17 @@ private val LightColorScheme = lightColorScheme(
     tertiary = Pink40,
     background = ScreenBackground,
     surface = ScreenBackground,
+    surfaceVariant = BottomNavContainer,
+    outlineVariant = BottomNavBorder,
+    secondaryContainer = BottomNavSelectedIndicator,
+    onSurface = BottomNavItemSelected,
+    onSurfaceVariant = BottomNavItemUnselected,
 )
 
 @Composable
 fun Shmrandroid2026maximlabinTheme(
-    // Figma design is light-only, so the app ignores the system dark theme setting
     darkTheme: Boolean = false,
-    // Disabled so the app keeps the Figma palette instead of the device wallpaper colors
+    //darkTheme: Boolean = isSystemInDarkTheme(),
     dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {

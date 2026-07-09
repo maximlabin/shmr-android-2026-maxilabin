@@ -11,8 +11,8 @@ object ExpensesMockData {
             subtitle = "Пятёрочка",
             createdAt = "2026-07-06T19:20:00",
             trailTag = "food",
-            trailText = "-1 240 ₽",
-            iconTag = "food",
+            trailText = "1 240 ₽",
+            emoji = "🛒",
         ),
         Expenses(
             id = "2",
@@ -20,8 +20,8 @@ object ExpensesMockData {
             subtitle = "Яндекс Такси",
             createdAt = "2026-07-06T09:05:00",
             trailTag = "transport",
-            trailText = "-560 ₽",
-            iconTag = "transport",
+            trailText = "560 ₽",
+            emoji = "🚕",
         ),
         Expenses(
             id = "3",
@@ -29,8 +29,8 @@ object ExpensesMockData {
             subtitle = "Июль",
             createdAt = "2026-07-05T10:00:00",
             trailTag = "housing",
-            trailText = "-35 000 ₽",
-            iconTag = "housing",
+            trailText = "35 000 ₽",
+            emoji = "🏠",
         ),
         Expenses(
             id = "4",
@@ -38,8 +38,8 @@ object ExpensesMockData {
             subtitle = "Каро Фильм",
             createdAt = "2026-07-04T21:30:00",
             trailTag = "entertainment",
-            trailText = "-800 ₽",
-            iconTag = "entertainment",
+            trailText = "800 ₽",
+            emoji = "🎬",
         ),
         Expenses(
             id = "5",
@@ -47,8 +47,8 @@ object ExpensesMockData {
             subtitle = "Ригла",
             createdAt = "2026-07-03T14:15:00",
             trailTag = "health",
-            trailText = "-1 120 ₽",
-            iconTag = "health",
+            trailText = "1 120 ₽",
+            emoji = "💊",
         ),
         Expenses(
             id = "6",
@@ -56,8 +56,8 @@ object ExpensesMockData {
             subtitle = "Zara",
             createdAt = "2026-07-01T17:45:00",
             trailTag = "shopping",
-            trailText = "-4 300 ₽",
-            iconTag = "shopping",
+            trailText = "300 ₽",
+            emoji = "👗",
         ),
     )
 }

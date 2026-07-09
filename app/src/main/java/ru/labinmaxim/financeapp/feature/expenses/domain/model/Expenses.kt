@@ -7,7 +7,7 @@ data class Expenses(
     val createdAt: String,
     val trailTag: String,
     val trailText: String,
-    val iconTag: String,
+    val emoji: String,
 )
 
 data class ExpensesDetailed(

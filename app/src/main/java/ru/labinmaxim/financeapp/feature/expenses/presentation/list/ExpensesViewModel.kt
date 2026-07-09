@@ -24,7 +24,7 @@ class ExpensesViewModel : ViewModel() {
             _uiState.value = if (items.isEmpty()) {
                 ExpensesUiState.Empty
             } else {
-                ExpensesUiState.Content(items = items, totalText = "-42 020 ₽")
+                ExpensesUiState.Content(items = items, totalText = "42 020 ₽")
             }
         }
     }

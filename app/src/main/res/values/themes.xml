@@ -1,5 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.Shmrandroid2026maximlabin" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.Shmrandroid2026maximlabin" parent="android:Theme.Material.Light.NoActionBar">
+        <!-- Light-only app: keep status bar icons dark regardless of the system theme -->
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+
+    <style name="Theme.Shmrandroid2026maximlabin.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/splash_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_logo</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="postSplashScreenTheme">@style/Theme.Shmrandroid2026maximlabin</item>
+    </style>
 </resources>
