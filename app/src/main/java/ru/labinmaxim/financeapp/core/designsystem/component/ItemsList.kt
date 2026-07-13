@@ -12,10 +12,11 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import ru.labinmaxim.financeapp.ui.theme.FontSize
 
 private val TotalSumTextStyle = TextStyle(
-    fontSize = 45.sp,
-    lineHeight = 45.sp,
+    fontSize = FontSize.display,
+    lineHeight = FontSize.display,
     fontWeight = FontWeight.Bold,
     letterSpacing = 0.sp,
 )

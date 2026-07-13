@@ -26,17 +26,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
+import ru.labinmaxim.financeapp.ui.theme.FontSize
 private val BottomNavHeight = 80.dp
 private val BottomNavTopBorderWidth = 1.dp
-private val BottomNavLabelFontSize = 12.sp
-private val BottomNavLabelLineHeight = 14.sp
+private val BottomNavLabelFontSize = FontSize.sm
+private val BottomNavLabelLineHeight = FontSize.md
 private val BottomNavIndicatorWidth = 64.dp
 private val BottomNavIndicatorHeight = 32.dp
 private val BottomNavIconSize = 24.dp
@@ -102,6 +103,7 @@ private fun RowScope.BottomNavItem(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Bottom,
     ) {
+        val label = stringResource(destination.labelRes)
         Box(
             modifier = Modifier
                 .width(BottomNavIndicatorWidth)
@@ -112,14 +114,14 @@ private fun RowScope.BottomNavItem(
         ) {
             Icon(
                 imageVector = destination.icon,
-                contentDescription = destination.label,
+                contentDescription = label,
                 tint = contentColor,
                 modifier = Modifier.size(BottomNavIconSize),
             )
         }
         Spacer(modifier = Modifier.height(BottomNavIconLabelGap))
         Text(
-            text = destination.label,
+            text = label,
             color = contentColor,
             fontSize = BottomNavLabelFontSize,
             lineHeight = BottomNavLabelLineHeight,

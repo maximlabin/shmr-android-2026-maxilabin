@@ -1,0 +1,15 @@
+<resources>
+    <string name="expenses_title">Expenses</string>
+    <string name="income_title">Income</string>
+    <string name="accounts_title">Accounts</string>
+
+    <string name="expenses_total_label">expenses, total</string>
+    <string name="income_total_label">income, total</string>
+    <string name="accounts_total_label">balance, total</string>
+
+    <string name="expenses_empty">No expenses yet</string>
+    <string name="income_empty">No income yet</string>
+    <string name="accounts_empty">No accounts yet</string>
+
+    <string name="mock_period">June 12</string>
+</resources>

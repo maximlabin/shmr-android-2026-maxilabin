@@ -11,8 +11,10 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.viewmodel.compose.viewModel
+import ru.labinmaxim.financeapp.R
 import ru.labinmaxim.financeapp.core.designsystem.component.IconListItem
 import ru.labinmaxim.financeapp.core.designsystem.component.ItemsList
 import ru.labinmaxim.financeapp.core.designsystem.component.PeriodFilterBar
@@ -20,21 +22,21 @@ import ru.labinmaxim.financeapp.feature.income.data.mock.IncomeMockData
 import ru.labinmaxim.financeapp.ui.theme.Shmrandroid2026maximlabinTheme
 
 @Composable
-fun IncomeScreen(viewModel: IncomeViewModel = viewModel()) {
+fun IncomeScreen(onSettingsClick: () -> Unit, viewModel: IncomeViewModel = viewModel()) {
     val uiState by viewModel.uiState.collectAsState()
-    IncomeScreenContent(uiState = uiState)
+    IncomeScreenContent(uiState = uiState, onSettingsClick = onSettingsClick)
 }
 
 @Composable
-private fun IncomeScreenContent(uiState: IncomeUiState) {
+private fun IncomeScreenContent(uiState: IncomeUiState, onSettingsClick: () -> Unit) {
     Column(modifier = Modifier.fillMaxSize()) {
-        PeriodFilterBar(periodText = "12 июня")
+        PeriodFilterBar(periodText = stringResource(R.string.mock_period), onSettingsClick = onSettingsClick)
         when (uiState) {
             is IncomeUiState.Loading -> IncomeLoading()
             is IncomeUiState.Empty -> IncomeEmpty()
             is IncomeUiState.Content -> ItemsList(
                 items = uiState.items,
-                totalLabel = "доходы, всего",
+                totalLabel = stringResource(R.string.income_total_label),
                 totalText = uiState.totalText,
                 key = { it.id },
             ) { income ->
@@ -65,7 +67,7 @@ private fun IncomeEmpty() {
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = "Доходов пока нет",
+            text = stringResource(R.string.income_empty),
             style = MaterialTheme.typography.bodyLarge,
         )
     }
@@ -80,6 +82,7 @@ private fun IncomeScreenContentPreview() {
                 items = IncomeMockData.items,
                 totalText = "205 900 ₽",
             ),
+            onSettingsClick = {},
         )
     }
 }
@@ -88,6 +91,6 @@ private fun IncomeScreenContentPreview() {
 @Composable
 private fun IncomeScreenEmptyPreview() {
     Shmrandroid2026maximlabinTheme {
-        IncomeScreenContent(uiState = IncomeUiState.Empty)
+        IncomeScreenContent(uiState = IncomeUiState.Empty, onSettingsClick = {})
     }
 }

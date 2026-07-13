@@ -16,24 +16,25 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import ru.labinmaxim.financeapp.ui.theme.FontSize
 
 private val ListItemTextStyle = TextStyle(
-    fontSize = 16.sp,
-    lineHeight = 16.sp,
+    fontSize = FontSize.lg,
+    lineHeight = FontSize.lg,
     fontWeight = FontWeight.Medium,
     letterSpacing = 0.sp,
 )
 
 private val ListItemNumbersStyle = TextStyle(
-    fontSize = 14.sp,
-    lineHeight = 14.sp,
+    fontSize = FontSize.md,
+    lineHeight = FontSize.md,
     fontWeight = FontWeight.Medium,
     letterSpacing = 0.sp,
 )
 
 private val EmojiTextStyle = TextStyle(
-    fontSize = 16.sp,
-    lineHeight = 16.sp,
+    fontSize = FontSize.lg,
+    lineHeight = FontSize.lg,
 )
 
 @Composable
@@ -43,7 +44,7 @@ fun IconListItem(
     trailText: String,
     modifier: Modifier = Modifier,
 ) {
-    ListItem(
+    Heading (
         modifier = modifier,
         lead = {
             Surface(

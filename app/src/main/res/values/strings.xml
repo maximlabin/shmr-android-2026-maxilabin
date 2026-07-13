@@ -1,3 +1,18 @@
 <resources>
-    <string name="app_name">shmr-android-2026-maximlabin</string>
+    <string name="app_name" translatable="false">shmr-android-2026-maximlabin</string>
+
+    <string name="expenses_title">Расходы</string>
+    <string name="income_title">Доходы</string>
+    <string name="accounts_title">Счета</string>
+    <string name="settings_title">Настройки</string>
+
+    <string name="expenses_total_label">расходы, всего</string>
+    <string name="income_total_label">доходы, всего</string>
+    <string name="accounts_total_label">баланс, всего</string>
+
+    <string name="expenses_empty">Расходов пока нет</string>
+    <string name="income_empty">Доходов пока нет</string>
+    <string name="accounts_empty">Счетов пока нет</string>
+
+    <string name="mock_period">12 июня</string>
 </resources>

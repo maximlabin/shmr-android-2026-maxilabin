@@ -17,7 +17,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun ListItem(
+fun Heading(
     modifier: Modifier = Modifier,
     lead: (@Composable () -> Unit)? = null,
     trail: (@Composable () -> Unit)? = null,
@@ -40,7 +40,7 @@ fun ListItem(
 @Composable
 private fun ListItemPreview() {
     MaterialTheme {
-        ListItem(
+        Heading (
             lead = { Box(modifier = Modifier.width(40.dp)) },
             trail = { Box(modifier = Modifier.width(60.dp)) },
         ) {
