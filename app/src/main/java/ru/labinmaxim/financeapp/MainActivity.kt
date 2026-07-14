@@ -9,9 +9,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.navigation.compose.rememberNavController
+import androidx.navigation3.runtime.rememberNavBackStack
 import ru.labinmaxim.financeapp.core.navigation.AppBottomNavigationBar
 import ru.labinmaxim.financeapp.core.navigation.AppNavHost
+import ru.labinmaxim.financeapp.core.navigation.AppScreen
 import ru.labinmaxim.financeapp.ui.theme.Shmrandroid2026maximlabinTheme
 
 class MainActivity : ComponentActivity() {
@@ -29,11 +30,11 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun FinanceApp() {
-    val navController = rememberNavController()
+    val backStack = rememberNavBackStack(AppScreen.Expenses)
     Scaffold(
         modifier = Modifier.fillMaxSize(),
-        bottomBar = { AppBottomNavigationBar(navController) },
+        bottomBar = { AppBottomNavigationBar(backStack) },
     ) { innerPadding ->
-        AppNavHost(navController = navController, contentPadding = innerPadding)
+        AppNavHost(backStack = backStack, contentPadding = innerPadding)
     }
 }

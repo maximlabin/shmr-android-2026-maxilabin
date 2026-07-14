@@ -4,27 +4,33 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.navigation.NavHostController
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.NavBackStack
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.ui.NavDisplay
 import ru.labinmaxim.financeapp.feature.accounts.presentation.list.AccountsScreen
 import ru.labinmaxim.financeapp.feature.expenses.presentation.list.ExpensesScreen
 import ru.labinmaxim.financeapp.feature.income.presentation.list.IncomeScreen
 import ru.labinmaxim.financeapp.feature.settings.presentation.SettingsScreen
 
-private const val SETTINGS_ROUTE = "settings"
-
 @Composable
-fun AppNavHost(navController: NavHostController, contentPadding: PaddingValues) {
-    val onSettingsClick = { navController.navigate(SETTINGS_ROUTE) }
-    NavHost(
-        navController = navController,
-        startDestination = NavDestination.Expenses.route,
+fun AppNavHost(backStack: NavBackStack<NavKey>, contentPadding: PaddingValues) {
+    val onSettingsClick: () -> Unit = { backStack.add(AppScreen.Settings) }
+    NavDisplay(
+        backStack = backStack,
+        onBack = { backStack.removeLastOrNull() },
         modifier = Modifier.padding(contentPadding),
-    ) {
-        composable(NavDestination.Expenses.route) { ExpensesScreen(onSettingsClick = onSettingsClick) }
-        composable(NavDestination.Income.route) { IncomeScreen(onSettingsClick = onSettingsClick) }
-        composable(NavDestination.Accounts.route) { AccountsScreen(onSettingsClick = onSettingsClick) }
-        composable(SETTINGS_ROUTE) { SettingsScreen() }
-    }
+        entryDecorators = listOf(
+            rememberSaveableStateHolderNavEntryDecorator(),
+            rememberViewModelStoreNavEntryDecorator(),
+        ),
+        entryProvider = entryProvider {
+            entry<AppScreen.Expenses> { ExpensesScreen(onSettingsClick = onSettingsClick) }
+            entry<AppScreen.Income> { IncomeScreen(onSettingsClick = onSettingsClick) }
+            entry<AppScreen.Accounts> { AccountsScreen(onSettingsClick = onSettingsClick) }
+            entry<AppScreen.Settings> { SettingsScreen() }
+        },
+    )
 }

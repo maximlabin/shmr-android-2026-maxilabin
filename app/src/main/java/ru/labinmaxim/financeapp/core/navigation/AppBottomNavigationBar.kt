@@ -29,10 +29,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavDestination.Companion.hierarchy
-import androidx.navigation.NavGraph.Companion.findStartDestination
-import androidx.navigation.NavHostController
-import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation3.runtime.NavBackStack
+import androidx.navigation3.runtime.NavKey
 import ru.labinmaxim.financeapp.ui.theme.FontSize
 private val BottomNavHeight = 80.dp
 private val BottomNavTopBorderWidth = 1.dp
@@ -45,8 +43,8 @@ private val BottomNavIconLabelGap = 4.dp
 private val BottomNavContentBottomPadding = 24.dp
 
 @Composable
-fun AppBottomNavigationBar(navController: NavHostController) {
-    val currentDestination = navController.currentBackStackEntryAsState().value?.destination
+fun AppBottomNavigationBar(backStack: NavBackStack<NavKey>) {
+    val currentScreen = backStack.lastOrNull()
 
     Column {
         HorizontalDivider(
@@ -60,17 +58,15 @@ fun AppBottomNavigationBar(navController: NavHostController) {
             tonalElevation = 0.dp
         ) {
             NavDestination.entries.forEach { destination ->
-                val isSelected = currentDestination?.hierarchy?.any { it.route == destination.route } == true
+                val isSelected = currentScreen == destination.screen
                 BottomNavItem(
                     destination = destination,
                     isSelected = isSelected,
                     onClick = {
-                        navController.navigate(destination.route) {
-                            popUpTo(navController.graph.findStartDestination().id) {
-                                saveState = true
-                            }
-                            launchSingleTop = true
-                            restoreState = true
+                        if (currentScreen != destination.screen) {
+                            // Оставляем стартовый экран в корне стека, поверх него — выбранная вкладка
+                            while (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
+                            if (destination.screen != AppScreen.Expenses) backStack.add(destination.screen)
                         }
                     },
                 )
