@@ -1,0 +1,19 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Исходный рисунок 16x20 вписан в квадрат 24x24 с сохранением пропорций. -->
+    <group
+        android:scaleX="1.0"
+        android:scaleY="1.0"
+        android:translateX="4.0"
+        android:translateY="2.0">
+        <path
+            android:pathData="M15.0016 19V17C15.0016 15.9391 14.5801 14.9217 13.8299 14.1716C13.0797 13.4214 12.0621 13 11.0011 13H5.00046C3.93947 13 2.92194 13.4214 2.17171 14.1716C1.42148 14.9217 1 15.9391 1 17V19M12.0013 5C12.0013 7.20914 10.2102 9 8.0008 9C5.79141 9 4.00034 7.20914 4.00034 5C4.00034 2.79086 5.79141 1 8.0008 1C10.2102 1 12.0013 2.79086 12.0013 5Z"
+            android:strokeColor="#49454F"
+            android:strokeWidth="2"
+            android:strokeLineCap="round"
+            android:fillColor="#00000000" />
+    </group>
+</vector>

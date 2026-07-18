@@ -10,6 +10,7 @@
     <string name="expenses_empty">No expenses yet</string>
     <string name="income_empty">No income yet</string>
     <string name="accounts_empty">No accounts yet</string>
+    <string name="error_generic">Something went wrong</string>
 
     <string name="mock_period">June 12</string>
 </resources>

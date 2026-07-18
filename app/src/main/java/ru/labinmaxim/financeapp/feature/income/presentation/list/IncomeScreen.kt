@@ -34,6 +34,7 @@ private fun IncomeScreenContent(uiState: IncomeUiState, onSettingsClick: () -> U
         when (uiState) {
             is IncomeUiState.Loading -> IncomeLoading()
             is IncomeUiState.Empty -> IncomeEmpty()
+            is IncomeUiState.Error -> IncomeError(message = uiState.message)
             is IncomeUiState.Content -> ItemsList(
                 items = uiState.items,
                 totalLabel = stringResource(R.string.income_total_label),
@@ -69,6 +70,20 @@ private fun IncomeEmpty() {
         Text(
             text = stringResource(R.string.income_empty),
             style = MaterialTheme.typography.bodyLarge,
+        )
+    }
+}
+
+@Composable
+private fun IncomeError(message: String?) {
+    Box(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = message ?: stringResource(R.string.error_generic),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.error,
         )
     }
 }

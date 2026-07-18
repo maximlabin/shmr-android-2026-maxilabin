@@ -13,6 +13,7 @@
     <string name="expenses_empty">Расходов пока нет</string>
     <string name="income_empty">Доходов пока нет</string>
     <string name="accounts_empty">Счетов пока нет</string>
+    <string name="error_generic">Что-то пошло не так</string>
 
     <string name="mock_period">12 июня</string>
 </resources>

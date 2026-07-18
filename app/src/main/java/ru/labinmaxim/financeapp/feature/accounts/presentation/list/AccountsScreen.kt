@@ -34,6 +34,7 @@ private fun AccountsScreenContent(uiState: AccountsUiState, onSettingsClick: () 
         when (uiState) {
             is AccountsUiState.Loading -> AccountsLoading()
             is AccountsUiState.Empty -> AccountsEmpty()
+            is AccountsUiState.Error -> AccountsError(message = uiState.message)
             is AccountsUiState.Content -> ItemsList(
                 items = uiState.items,
                 totalLabel = stringResource(R.string.accounts_total_label),
@@ -69,6 +70,20 @@ private fun AccountsEmpty() {
         Text(
             text = stringResource(R.string.accounts_empty),
             style = MaterialTheme.typography.bodyLarge,
+        )
+    }
+}
+
+@Composable
+private fun AccountsError(message: String?) {
+    Box(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = message ?: stringResource(R.string.error_generic),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.error,
         )
     }
 }

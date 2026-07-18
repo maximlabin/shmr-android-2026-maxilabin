@@ -150,6 +150,8 @@ crashlytics.properties
 crashlytics-build.properties
 fabric.properties
 
+CLAUDE.md
+
 ### AndroidStudio Patch ###
 
 !/gradle/wrapper/gradle-wrapper.jar

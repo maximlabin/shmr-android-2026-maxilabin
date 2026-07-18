@@ -1,0 +1,19 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Исходный рисунок 22x12 вписан в квадрат 24x24 с сохранением пропорций. -->
+    <group
+        android:scaleX="0.9091"
+        android:scaleY="0.9091"
+        android:translateX="2.0"
+        android:translateY="6.55">
+        <path
+            android:pathData="M21.0016 6.99904V1H15.0011M21.0016 1L12.5009 9.49864L7.50052 4.49944L1 10.9984"
+            android:strokeColor="#49454F"
+            android:strokeWidth="2"
+            android:strokeLineCap="round"
+            android:fillColor="#00000000" />
+    </group>
+</vector>

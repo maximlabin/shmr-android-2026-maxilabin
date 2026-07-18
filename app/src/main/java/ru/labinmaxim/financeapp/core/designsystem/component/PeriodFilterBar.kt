@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Icon
@@ -20,11 +19,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import ru.labinmaxim.financeapp.R
 import ru.labinmaxim.financeapp.ui.theme.FontSize
 
-private val PeriodFilterBarIconSize = 24.dp
+private val PeriodFilterBarIconSize = 20.dp
 
 @Composable
 fun PeriodFilterBar(periodText: String, onSettingsClick: () -> Unit, modifier: Modifier = Modifier) {
@@ -60,7 +61,7 @@ fun PeriodFilterBar(periodText: String, onSettingsClick: () -> Unit, modifier: M
         }
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Icon(
-                imageVector = Icons.Outlined.BarChart,
+                painter = painterResource(R.drawable.ic_bar_chart),
                 contentDescription = null,
                 modifier = Modifier
                     .size(48.dp)

@@ -34,6 +34,7 @@ private fun ExpensesScreenContent(uiState: ExpensesUiState, onSettingsClick: () 
         when (uiState) {
             is ExpensesUiState.Loading -> ExpensesLoading()
             is ExpensesUiState.Empty -> ExpensesEmpty()
+            is ExpensesUiState.Error -> ExpensesError(message = uiState.message)
             is ExpensesUiState.Content -> ItemsList(
                 items = uiState.items,
                 totalLabel = stringResource(R.string.expenses_total_label),
@@ -69,6 +70,20 @@ private fun ExpensesEmpty() {
         Text(
             text = stringResource(R.string.expenses_empty),
             style = MaterialTheme.typography.bodyLarge,
+        )
+    }
+}
+
+@Composable
+private fun ExpensesError(message: String?) {
+    Box(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = message ?: stringResource(R.string.error_generic),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.error,
         )
     }
 }
