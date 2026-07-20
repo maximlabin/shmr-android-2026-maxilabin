@@ -30,8 +30,11 @@ Single-module Android app (`ru.labinmaxim.financeapp`) using MVVM + unidirection
 **Package layout:**
 - `core/designsystem/component/` — shared UI components (`Heading`, `IconListItem`, `ItemsList`, `PeriodFilterBar`, `ButtonFAB`)
 - `core/navigation/` — Navigation 3 setup: `AppScreen` (sealed NavKey destinations), `NavDestination` (enum for bottom nav tabs), `AppNavHost`, `AppBottomNavigationBar`
+- `core/network/` — Retrofit setup: `FinanceApi` (full SHMR Finance API surface), `ApiClient` (singleton with auth/retry/logging interceptors), `dto/` (kotlinx-serialization DTOs)
+- `core/util/` — `MoneyFormat.kt` (amount formatting with currency symbols)
 - `feature/<name>/` — each feature is self-contained:
-  - `data/mock/` — mock data objects (no real data layer yet)
+  - `data/repository/` — repository fetching from `ApiClient.api`, maps DTOs to domain models
+  - `data/mock/` — mock data objects (still used by `@Preview`s)
   - `domain/model/` — plain data classes
   - `presentation/list/` — screen composable + ViewModel + UiState sealed interface
   - `presentation/detail/` — detail screen (stub/empty for income)
@@ -43,7 +46,9 @@ Single-module Android app (`ru.labinmaxim.financeapp`) using MVVM + unidirection
 
 **Theme:** Dark theme is currently hardcoded to `false` in `Shmrandroid2026maximlabinTheme`. Dynamic color is disabled. Custom semantic color roles are mapped in `LightColorScheme` (e.g., `surfaceVariant` = bottom nav container, `secondaryContainer` = selected tab indicator).
 
-**Features implemented:** Expenses list, Income list, Accounts list, Settings (stub). All data is mock — `di/` and `core/util/` packages are empty stubs for future DI and utilities.
+**Features implemented:** Expenses list, Income list, Accounts list, Settings (stub). Expenses/Income/Accounts load real data from the SHMR Finance API (`https://shmr-finance.ru/api/v1`, spec at `https://shmr-finance.ru/swagger`). The `di/` package is an empty stub for future DI.
+
+**Networking:** Retrofit 3 + OkHttp 5 + kotlinx-serialization. Bearer token is read from `API_TOKEN` in `local.properties` (not committed) and exposed via `BuildConfig.API_TOKEN`; without it the API returns 401 and screens show the Error state. `RetryInterceptor` retries 5xx responses up to 3 times with a 2s delay. Expenses/Income repositories use the first account from `GET /accounts` and load transactions for the current month.
 
 ## Key Libraries
 
@@ -55,6 +60,8 @@ Single-module Android app (`ru.labinmaxim.financeapp`) using MVVM + unidirection
 | Navigation 3 | 1.1.4 |
 | Lifecycle / ViewModel | 2.10.0 |
 | kotlinx-serialization | 1.9.0 |
+| Retrofit | 3.0.0 |
+| OkHttp | 5.1.0 |
 
 Dependency versions are managed centrally in `gradle/libs.versions.toml`.
 

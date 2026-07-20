@@ -5,6 +5,7 @@
     <string name="income_title">Доходы</string>
     <string name="accounts_title">Счета</string>
     <string name="settings_title">Настройки</string>
+    <string name="analytics_title">Аналитика</string>
 
     <string name="expenses_total_label">расходы, всего</string>
     <string name="income_total_label">доходы, всего</string>
@@ -16,4 +17,12 @@
     <string name="error_generic">Что-то пошло не так</string>
 
     <string name="mock_period">12 июня</string>
+
+    <string name="analytics_total_for_period">Всего за период</string>
+    <string name="analytics_filter_type">Тип</string>
+    <string name="analytics_filter_period">Период</string>
+    <string name="analytics_filter_categories">Статьи</string>
+    <string name="analytics_filter_account">Счёт</string>
+    <string name="analytics_transactions">Транзакции</string>
+    <string name="analytics_empty">Данных пока нет</string>
 </resources>

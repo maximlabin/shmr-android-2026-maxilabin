@@ -16,4 +16,7 @@ sealed interface AppScreen : NavKey {
 
     @Serializable
     data object Settings : AppScreen
+
+    @Serializable
+    data object Analytics : AppScreen
 }

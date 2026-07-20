@@ -13,6 +13,10 @@ val Pink40 = Color(0xFF7D5260)
 val ScreenBackground = Color(0xFFFEF7FF)
 val ScreenBackgroundDark = Color(0xFF141218)
 
+val ChartPurple = Color(0xFFB69DF8)
+val ChartTeal = Color(0xFF4FD8EB)
+val ChartPink = Color(0xFFF48FB1)
+
 val BottomNavBorder = Color(0xFFC4C7C5)
 val BottomNavItemSelected = Color(0xFF1D1B20)
 val BottomNavItemUnselected = Color(0xFF49454F)

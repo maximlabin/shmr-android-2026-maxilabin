@@ -6,9 +6,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import ru.labinmaxim.financeapp.feature.expenses.data.mock.ExpensesMockData
+import ru.labinmaxim.financeapp.feature.expenses.data.repository.ExpensesRepository
 
-class ExpensesViewModel : ViewModel() {
+class ExpensesViewModel(
+    private val repository: ExpensesRepository = ExpensesRepository(),
+) : ViewModel() {
 
     private val _uiState = MutableStateFlow<ExpensesUiState>(ExpensesUiState.Loading)
     val uiState: StateFlow<ExpensesUiState> = _uiState.asStateFlow()
@@ -20,11 +22,15 @@ class ExpensesViewModel : ViewModel() {
     private fun loadExpenses() {
         viewModelScope.launch {
             _uiState.value = ExpensesUiState.Loading
-            val items = ExpensesMockData.items
-            _uiState.value = if (items.isEmpty()) {
-                ExpensesUiState.Empty
-            } else {
-                ExpensesUiState.Content(items = items, totalText = "42 020 ₽")
+            _uiState.value = try {
+                val data = repository.getExpensesForCurrentMonth()
+                if (data.items.isEmpty()) {
+                    ExpensesUiState.Empty
+                } else {
+                    ExpensesUiState.Content(items = data.items, totalText = data.totalText)
+                }
+            } catch (e: Exception) {
+                ExpensesUiState.Error()
             }
         }
     }

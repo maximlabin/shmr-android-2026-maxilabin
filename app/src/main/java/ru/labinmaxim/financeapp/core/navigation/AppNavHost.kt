@@ -11,6 +11,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import ru.labinmaxim.financeapp.feature.accounts.presentation.list.AccountsScreen
+import ru.labinmaxim.financeapp.feature.analytics.presentation.AnalyticsScreen
 import ru.labinmaxim.financeapp.feature.expenses.presentation.list.ExpensesScreen
 import ru.labinmaxim.financeapp.feature.income.presentation.list.IncomeScreen
 import ru.labinmaxim.financeapp.feature.settings.presentation.SettingsScreen
@@ -18,6 +19,7 @@ import ru.labinmaxim.financeapp.feature.settings.presentation.SettingsScreen
 @Composable
 fun AppNavHost(backStack: NavBackStack<NavKey>, contentPadding: PaddingValues) {
     val onSettingsClick: () -> Unit = { backStack.add(AppScreen.Settings) }
+    val onAnalyticsClick: () -> Unit = { backStack.add(AppScreen.Analytics) }
     NavDisplay(
         backStack = backStack,
         onBack = { backStack.removeLastOrNull() },
@@ -27,10 +29,11 @@ fun AppNavHost(backStack: NavBackStack<NavKey>, contentPadding: PaddingValues) {
             rememberViewModelStoreNavEntryDecorator(),
         ),
         entryProvider = entryProvider {
-            entry<AppScreen.Expenses> { ExpensesScreen(onSettingsClick = onSettingsClick) }
-            entry<AppScreen.Income> { IncomeScreen(onSettingsClick = onSettingsClick) }
-            entry<AppScreen.Accounts> { AccountsScreen(onSettingsClick = onSettingsClick) }
+            entry<AppScreen.Expenses> { ExpensesScreen(onSettingsClick = onSettingsClick, onAnalyticsClick = onAnalyticsClick) }
+            entry<AppScreen.Income> { IncomeScreen(onSettingsClick = onSettingsClick, onAnalyticsClick = onAnalyticsClick) }
+            entry<AppScreen.Accounts> { AccountsScreen(onSettingsClick = onSettingsClick, onAnalyticsClick = onAnalyticsClick) }
             entry<AppScreen.Settings> { SettingsScreen() }
+            entry<AppScreen.Analytics> { AnalyticsScreen(onBackClick = { backStack.removeLastOrNull() }) }
         },
     )
 }

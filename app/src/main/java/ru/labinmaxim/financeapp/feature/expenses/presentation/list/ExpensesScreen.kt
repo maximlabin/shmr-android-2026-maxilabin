@@ -22,15 +22,27 @@ import ru.labinmaxim.financeapp.feature.expenses.data.mock.ExpensesMockData
 import ru.labinmaxim.financeapp.ui.theme.Shmrandroid2026maximlabinTheme
 
 @Composable
-fun ExpensesScreen(onSettingsClick: () -> Unit, viewModel: ExpensesViewModel = viewModel()) {
+fun ExpensesScreen(
+    onSettingsClick: () -> Unit,
+    onAnalyticsClick: () -> Unit,
+    viewModel: ExpensesViewModel = viewModel(),
+) {
     val uiState by viewModel.uiState.collectAsState()
-    ExpensesScreenContent(uiState = uiState, onSettingsClick = onSettingsClick)
+    ExpensesScreenContent(uiState = uiState, onSettingsClick = onSettingsClick, onAnalyticsClick = onAnalyticsClick)
 }
 
 @Composable
-private fun ExpensesScreenContent(uiState: ExpensesUiState, onSettingsClick: () -> Unit) {
+private fun ExpensesScreenContent(
+    uiState: ExpensesUiState,
+    onSettingsClick: () -> Unit,
+    onAnalyticsClick: () -> Unit = {},
+) {
     Column(modifier = Modifier.fillMaxSize()) {
-        PeriodFilterBar(periodText = stringResource(R.string.mock_period), onSettingsClick = onSettingsClick)
+        PeriodFilterBar(
+            periodText = stringResource(R.string.mock_period),
+            onSettingsClick = onSettingsClick,
+            onAnalyticsClick = onAnalyticsClick,
+        )
         when (uiState) {
             is ExpensesUiState.Loading -> ExpensesLoading()
             is ExpensesUiState.Empty -> ExpensesEmpty()

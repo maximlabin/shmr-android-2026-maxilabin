@@ -1,0 +1,27 @@
+package ru.labinmaxim.financeapp.core.util
+
+import java.math.BigDecimal
+
+private val CURRENCY_SYMBOLS = mapOf(
+    "RUB" to "₽",
+    "USD" to "$",
+    "EUR" to "€",
+)
+
+fun currencySymbol(currency: String): String = CURRENCY_SYMBOLS[currency] ?: currency
+
+fun formatMoney(amount: BigDecimal, currency: String): String {
+    val noDecimals = amount.stripTrailingZeros().scale() <= 0
+    val normalized = if (noDecimals) amount.setScale(0) else amount.setScale(2)
+    val plain = normalized.toPlainString()
+    val sign = if (plain.startsWith("-")) "-" else ""
+    val digits = plain.removePrefix("-")
+    val intPart = digits.substringBefore('.')
+    val fracPart = digits.substringAfter('.', "")
+    val grouped = intPart.reversed().chunked(3).joinToString(" ").reversed()
+    val number = if (fracPart.isEmpty()) grouped else "$grouped,$fracPart"
+    return "$sign$number ${currencySymbol(currency)}"
+}
+
+fun formatMoney(amount: String, currency: String): String =
+    formatMoney(amount.toBigDecimalOrNull() ?: BigDecimal.ZERO, currency)

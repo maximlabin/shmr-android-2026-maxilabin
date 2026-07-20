@@ -2,6 +2,7 @@
     <string name="expenses_title">Expenses</string>
     <string name="income_title">Income</string>
     <string name="accounts_title">Accounts</string>
+    <string name="analytics_title">Analytics</string>
 
     <string name="expenses_total_label">expenses, total</string>
     <string name="income_total_label">income, total</string>
@@ -13,4 +14,12 @@
     <string name="error_generic">Something went wrong</string>
 
     <string name="mock_period">June 12</string>
+
+    <string name="analytics_total_for_period">Total for period</string>
+    <string name="analytics_filter_type">Type</string>
+    <string name="analytics_filter_period">Period</string>
+    <string name="analytics_filter_categories">Categories</string>
+    <string name="analytics_filter_account">Account</string>
+    <string name="analytics_transactions">Transactions</string>
+    <string name="analytics_empty">No data yet</string>
 </resources>
