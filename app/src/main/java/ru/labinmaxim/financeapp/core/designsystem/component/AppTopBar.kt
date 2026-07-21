@@ -15,12 +15,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import ru.labinmaxim.financeapp.R
+import ru.labinmaxim.financeapp.core.designsystem.icon.AppIcons
+import ru.labinmaxim.financeapp.core.designsystem.icon.ChevronLeft
 import ru.labinmaxim.financeapp.ui.theme.Shmrandroid2026maximlabinTheme
 
 private val AppTopBarHeight = 64.dp
@@ -54,7 +54,7 @@ fun AppTopBar(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    painter = painterResource(R.drawable.ic_chevron_left),
+                    imageVector = AppIcons.ChevronLeft,
                     contentDescription = null,
                     modifier = Modifier.size(AppTopBarBackIconSize),
                 )
