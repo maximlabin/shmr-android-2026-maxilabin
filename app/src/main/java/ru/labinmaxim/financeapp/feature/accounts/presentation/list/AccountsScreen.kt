@@ -15,6 +15,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.viewmodel.compose.viewModel
 import ru.labinmaxim.financeapp.R
+import ru.labinmaxim.financeapp.core.designsystem.component.ErrorDialog
 import ru.labinmaxim.financeapp.core.designsystem.component.IconListItem
 import ru.labinmaxim.financeapp.core.designsystem.component.ItemsList
 import ru.labinmaxim.financeapp.core.designsystem.component.PeriodFilterBar
@@ -28,7 +29,12 @@ fun AccountsScreen(
     viewModel: AccountsViewModel = viewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    AccountsScreenContent(uiState = uiState, onSettingsClick = onSettingsClick, onAnalyticsClick = onAnalyticsClick)
+    AccountsScreenContent(
+        uiState = uiState,
+        onSettingsClick = onSettingsClick,
+        onAnalyticsClick = onAnalyticsClick,
+        onRetry = viewModel::retry,
+    )
 }
 
 @Composable
@@ -36,6 +42,7 @@ private fun AccountsScreenContent(
     uiState: AccountsUiState,
     onSettingsClick: () -> Unit,
     onAnalyticsClick: () -> Unit = {},
+    onRetry: () -> Unit = {},
 ) {
     Column(modifier = Modifier
         .fillMaxSize()
@@ -48,7 +55,7 @@ private fun AccountsScreenContent(
         when (uiState) {
             is AccountsUiState.Loading -> AccountsLoading()
             is AccountsUiState.Empty -> AccountsEmpty()
-            is AccountsUiState.Error -> AccountsError(message = uiState.message)
+            is AccountsUiState.Error -> ErrorDialog(onRetry = onRetry, message = uiState.message)
             is AccountsUiState.Content -> ItemsList(
                 items = uiState.items,
                 totalLabel = stringResource(R.string.accounts_total_label),
@@ -84,20 +91,6 @@ private fun AccountsEmpty() {
         Text(
             text = stringResource(R.string.accounts_empty),
             style = MaterialTheme.typography.bodyLarge,
-        )
-    }
-}
-
-@Composable
-private fun AccountsError(message: String?) {
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = message ?: stringResource(R.string.error_generic),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.error,
         )
     }
 }

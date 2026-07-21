@@ -15,6 +15,13 @@
     <string name="income_empty">Доходов пока нет</string>
     <string name="accounts_empty">Счетов пока нет</string>
     <string name="error_generic">Что-то пошло не так</string>
+    <string name="error_no_internet">Нет подключения к интернету</string>
+    <string name="error_timeout">Превышено время ожидания. Попробуйте ещё раз</string>
+    <string name="error_auth">Ошибка авторизации</string>
+    <string name="error_server">Ошибка сервера. Попробуйте позже</string>
+    <string name="error_title">Ошибка</string>
+    <string name="error_retry">Повторить</string>
+    <string name="error_dismiss">Закрыть</string>
 
     <string name="mock_period">12 июня</string>
 
@@ -25,4 +32,19 @@
     <string name="analytics_filter_account">Счёт</string>
     <string name="analytics_transactions">Транзакции</string>
     <string name="analytics_empty">Данных пока нет</string>
+    <string name="analytics_empty_suggestion">Показать данные за ближайший период:</string>
+    <string name="analytics_type_expenses">Расходы</string>
+    <string name="analytics_type_income">Доходы</string>
+    <string name="analytics_type_all">Всё</string>
+    <string name="analytics_done">Готово</string>
+    <string name="analytics_period_custom">Произвольный</string>
+    <string name="analytics_period_week">За неделю</string>
+    <string name="analytics_period_month">За месяц</string>
+    <string name="analytics_period_quarter">За квартал</string>
+    <string name="analytics_period_year">За год</string>
+    <string name="analytics_apply">Применить</string>
+    <string name="analytics_chart_detail">Детализация</string>
+    <string name="analytics_custom_period_title">Произвольный период</string>
+    <string name="analytics_cancel">Отмена</string>
+    <string name="analytics_categories_all">Все</string>
 </resources>

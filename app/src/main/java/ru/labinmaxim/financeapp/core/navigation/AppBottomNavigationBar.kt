@@ -61,8 +61,11 @@ fun AppBottomNavigationBar(backStack: NavBackStack<NavKey>) {
                         isSelected = isSelected,
                         onClick = {
                             if (currentScreen != destination.screen) {
-                                while (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
-                                if (destination.screen != AppScreen.Expenses) backStack.add(destination.screen)
+                                // Reset to a single-entry stack for the selected tab. No tab is a
+                                // permanent root, so every tab leaves the back stack when you switch
+                                // away and is recreated (and reloads) consistently on the next entry.
+                                backStack.add(destination.screen)
+                                while (backStack.size > 1) backStack.removeAt(0)
                             }
                         },
                     )

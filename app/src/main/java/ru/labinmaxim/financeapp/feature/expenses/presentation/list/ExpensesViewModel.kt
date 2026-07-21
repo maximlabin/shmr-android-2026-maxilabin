@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import ru.labinmaxim.financeapp.core.util.toErrorText
 import ru.labinmaxim.financeapp.feature.expenses.data.repository.ExpensesRepository
 
 class ExpensesViewModel(
@@ -19,6 +20,8 @@ class ExpensesViewModel(
         loadExpenses()
     }
 
+    fun retry() = loadExpenses()
+
     private fun loadExpenses() {
         viewModelScope.launch {
             _uiState.value = ExpensesUiState.Loading
@@ -30,7 +33,7 @@ class ExpensesViewModel(
                     ExpensesUiState.Content(items = data.items, totalText = data.totalText)
                 }
             } catch (e: Exception) {
-                ExpensesUiState.Error()
+                ExpensesUiState.Error(e.toErrorText())
             }
         }
     }

@@ -12,6 +12,13 @@
     <string name="income_empty">No income yet</string>
     <string name="accounts_empty">No accounts yet</string>
     <string name="error_generic">Something went wrong</string>
+    <string name="error_no_internet">No internet connection</string>
+    <string name="error_timeout">Request timed out. Please try again</string>
+    <string name="error_auth">Authorization error</string>
+    <string name="error_server">Server error. Please try again later</string>
+    <string name="error_title">Error</string>
+    <string name="error_retry">Retry</string>
+    <string name="error_dismiss">Dismiss</string>
 
     <string name="mock_period">June 12</string>
 
@@ -22,4 +29,19 @@
     <string name="analytics_filter_account">Account</string>
     <string name="analytics_transactions">Transactions</string>
     <string name="analytics_empty">No data yet</string>
+    <string name="analytics_empty_suggestion">Show data for the nearest period:</string>
+    <string name="analytics_type_expenses">Expenses</string>
+    <string name="analytics_type_income">Income</string>
+    <string name="analytics_type_all">All</string>
+    <string name="analytics_done">Done</string>
+    <string name="analytics_period_custom">Custom</string>
+    <string name="analytics_period_week">Week</string>
+    <string name="analytics_period_month">Month</string>
+    <string name="analytics_period_quarter">Quarter</string>
+    <string name="analytics_period_year">Year</string>
+    <string name="analytics_apply">Apply</string>
+    <string name="analytics_chart_detail">Details</string>
+    <string name="analytics_custom_period_title">Custom period</string>
+    <string name="analytics_cancel">Cancel</string>
+    <string name="analytics_categories_all">All</string>
 </resources>
