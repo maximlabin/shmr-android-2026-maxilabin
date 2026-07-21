@@ -1,0 +1,66 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Build & Run
+
+```bash
+# Build debug APK
+./gradlew assembleDebug
+
+# Run unit tests
+./gradlew test
+
+# Run instrumented tests (requires connected device/emulator)
+./gradlew connectedAndroidTest
+
+# Run a single test class
+./gradlew test --tests "ru.labinmaxim.financeapp.ExampleUnitTest"
+
+# Lint check
+./gradlew lint
+```
+
+Deploy via Android Studio or `adb install app/build/outputs/apk/debug/app-debug.apk`.
+
+## Architecture
+
+Single-module Android app (`ru.labinmaxim.financeapp`) using MVVM + unidirectional data flow.
+
+**Package layout:**
+- `core/designsystem/component/` — shared UI components (`Heading`, `IconListItem`, `ItemsList`, `PeriodFilterBar`, `ButtonFAB`)
+- `core/navigation/` — Navigation 3 setup: `AppScreen` (sealed NavKey destinations), `NavDestination` (enum for bottom nav tabs), `AppNavHost`, `AppBottomNavigationBar`
+- `feature/<name>/` — each feature is self-contained:
+  - `data/mock/` — mock data objects (no real data layer yet)
+  - `domain/model/` — plain data classes
+  - `presentation/list/` — screen composable + ViewModel + UiState sealed interface
+  - `presentation/detail/` — detail screen (stub/empty for income)
+- `ui/theme/` — Material3 theme, `FontSize` scale object, `Color`, `Type`
+
+**Navigation:** Uses **Navigation 3** (`androidx.navigation3`), not the older Navigation 2. The back stack is a `NavBackStack<NavKey>` created with `rememberNavBackStack` in `MainActivity`. Screens are `@Serializable data object`s implementing the `AppScreen : NavKey` sealed interface. Bottom nav pops to root then pushes (Expenses is always the root).
+
+**State management:** Each screen's ViewModel exposes `StateFlow<XxxUiState>` with three states: `Loading`, `Empty`, `Content(items, totalText)`. Screens collect state via `collectAsState()`.
+
+**Theme:** Dark theme is currently hardcoded to `false` in `Shmrandroid2026maximlabinTheme`. Dynamic color is disabled. Custom semantic color roles are mapped in `LightColorScheme` (e.g., `surfaceVariant` = bottom nav container, `secondaryContainer` = selected tab indicator).
+
+**Features implemented:** Expenses list, Income list, Accounts list, Settings (stub). All data is mock — `di/` and `core/util/` packages are empty stubs for future DI and utilities.
+
+## Key Libraries
+
+| Library | Version |
+|---|---|
+| Kotlin | 2.2.20 |
+| AGP | 8.13.2 |
+| Compose BOM | 2026.06.01 |
+| Navigation 3 | 1.1.4 |
+| Lifecycle / ViewModel | 2.10.0 |
+| kotlinx-serialization | 1.9.0 |
+
+Dependency versions are managed centrally in `gradle/libs.versions.toml`.
+
+## Conventions
+
+- Screen composables split into a public entry-point (takes ViewModel) and a private `XxxScreenContent` (takes UiState) to enable `@Preview` without a ViewModel.
+- Dimension constants are `private val` at the top of each file in `dp`/`sp`, not in a shared tokens file.
+- Strings live in `res/values/strings.xml` (Russian) and `res/values-en/strings.xml` (English).
+- No DI framework yet — ViewModels are created via `viewModel()` factory with no-arg constructors.

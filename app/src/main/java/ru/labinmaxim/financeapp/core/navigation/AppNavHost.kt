@@ -1,0 +1,36 @@
+package ru.labinmaxim.financeapp.core.navigation
+
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.NavBackStack
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.ui.NavDisplay
+import ru.labinmaxim.financeapp.feature.accounts.presentation.list.AccountsScreen
+import ru.labinmaxim.financeapp.feature.expenses.presentation.list.ExpensesScreen
+import ru.labinmaxim.financeapp.feature.income.presentation.list.IncomeScreen
+import ru.labinmaxim.financeapp.feature.settings.presentation.SettingsScreen
+
+@Composable
+fun AppNavHost(backStack: NavBackStack<NavKey>, contentPadding: PaddingValues) {
+    val onSettingsClick: () -> Unit = { backStack.add(AppScreen.Settings) }
+    NavDisplay(
+        backStack = backStack,
+        onBack = { backStack.removeLastOrNull() },
+        modifier = Modifier.padding(contentPadding),
+        entryDecorators = listOf(
+            rememberSaveableStateHolderNavEntryDecorator(),
+            rememberViewModelStoreNavEntryDecorator(),
+        ),
+        entryProvider = entryProvider {
+            entry<AppScreen.Expenses> { ExpensesScreen(onSettingsClick = onSettingsClick) }
+            entry<AppScreen.Income> { IncomeScreen(onSettingsClick = onSettingsClick) }
+            entry<AppScreen.Accounts> { AccountsScreen(onSettingsClick = onSettingsClick) }
+            entry<AppScreen.Settings> { SettingsScreen() }
+        },
+    )
+}
