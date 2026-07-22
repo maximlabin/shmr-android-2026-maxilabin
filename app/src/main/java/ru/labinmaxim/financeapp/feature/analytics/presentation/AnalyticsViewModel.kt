@@ -2,19 +2,22 @@ package ru.labinmaxim.financeapp.feature.analytics.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import ru.labinmaxim.financeapp.core.util.toErrorText
+import ru.labinmaxim.financeapp.di.AnalyticsModule
 import ru.labinmaxim.financeapp.feature.analytics.data.repository.AnalyticsRepository
 import ru.labinmaxim.financeapp.feature.analytics.domain.model.AnalyticsFilters
 import ru.labinmaxim.financeapp.feature.analytics.domain.model.AnalyticsPeriod
 import ru.labinmaxim.financeapp.feature.analytics.domain.model.AnalyticsType
 
-class AnalyticsViewModel : ViewModel() {
-
-    private val repository = AnalyticsRepository()
+class AnalyticsViewModel(
+    private val repository: AnalyticsRepository,
+) : ViewModel() {
 
     private val _uiState = MutableStateFlow<AnalyticsUiState>(AnalyticsUiState.Loading)
     val uiState: StateFlow<AnalyticsUiState> = _uiState.asStateFlow()
@@ -97,6 +100,14 @@ class AnalyticsViewModel : ViewModel() {
                 }
             } catch (e: Exception) {
                 _uiState.value = AnalyticsUiState.Error(e.toErrorText())
+            }
+        }
+    }
+
+    companion object {
+        val Factory = viewModelFactory {
+            initializer {
+                AnalyticsViewModel(repository = AnalyticsModule.provideRepository())
             }
         }
     }

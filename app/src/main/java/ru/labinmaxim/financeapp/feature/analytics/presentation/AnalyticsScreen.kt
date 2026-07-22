@@ -47,7 +47,7 @@ private val EmptyContentSpacing = 16.dp
 @Composable
 fun AnalyticsScreen(
     onBackClick: () -> Unit,
-    viewModel: AnalyticsViewModel = viewModel(),
+    viewModel: AnalyticsViewModel = viewModel(factory = AnalyticsViewModel.Factory),
 ) {
     val uiState by viewModel.uiState.collectAsState()
     AnalyticsScreenContent(

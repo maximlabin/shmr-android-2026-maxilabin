@@ -2,6 +2,9 @@ package ru.labinmaxim.financeapp.feature.analytics.data.repository
 
 import java.math.BigDecimal
 import java.time.LocalDate
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import ru.labinmaxim.financeapp.core.network.ApiClient
 import ru.labinmaxim.financeapp.core.network.FinanceApi
 import ru.labinmaxim.financeapp.core.network.dto.AccountDto
@@ -34,6 +37,7 @@ data class AnalyticsResult(
 class AnalyticsRepository(
     private val api: FinanceApi = ApiClient.api,
     private val calculator: AnalyticsCalculator = AnalyticsCalculator(),
+    private val defaultDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) {
 
     suspend fun load(
@@ -42,7 +46,7 @@ class AnalyticsRepository(
         customPeriodText: String,
         selectedAccountId: String,
         selectedCategoryIds: Set<String>,
-    ): AnalyticsResult {
+    ): AnalyticsResult = withContext(defaultDispatcher) {
         val (startDate, endDate) = calculator.resolveDateRange(period, customPeriodText)
         val accounts = api.getAccounts()
         val allCategories = api.getCategories()
@@ -66,7 +70,7 @@ class AnalyticsRepository(
         val total = calculator.total(filtered)
         val currency = accounts.firstOrNull()?.currency ?: DEFAULT_CURRENCY
 
-        return AnalyticsResult(
+        AnalyticsResult(
             totalText = formatMoney(total, currency),
             categories = calculator.chartCategories(filtered, total),
             transactions = calculator.toTransactions(filtered),
@@ -83,7 +87,7 @@ class AnalyticsRepository(
     suspend fun findNearestPeriod(
         type: AnalyticsType,
         selectedAccountId: String,
-    ): AnalyticsDateSuggestion? {
+    ): AnalyticsDateSuggestion? = withContext(defaultDispatcher) {
         val accounts = api.getAccounts()
         val today = LocalDate.now()
         val source = fetchSource(
@@ -92,7 +96,7 @@ class AnalyticsRepository(
             endDate = today.toString(),
         )
         val matching = calculator.filter(source, type, emptySet())
-        return calculator.nearestPeriodSuggestion(matching)
+        calculator.nearestPeriodSuggestion(matching)
     }
 
     private fun targetAccounts(accounts: List<AccountDto>, selectedAccountId: String): List<AccountDto> =
