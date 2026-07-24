@@ -95,3 +95,39 @@ val AppIcons.BarChart: ImageVector
         translationY = 4f,
         lineJoin = StrokeJoin.Round,
     ).also { barChart = it }
+
+private var account: ImageVector? = null
+val AppIcons.Account: ImageVector
+    get() = account ?: strokeIcon(
+        name = "IcAccount",
+        pathData = "M11.75 0.75H0.75V16.75H11.75L16.75 8.75L11.75 0.75Z",
+        color = 0xFF7B5EA7,
+        strokeWidth = 1.5f,
+        translationX = 3.25f,
+        translationY = 3.25f,
+        lineJoin = StrokeJoin.Round,
+    ).also { account = it }
+
+private var time: ImageVector? = null
+val AppIcons.Time: ImageVector
+    get() = time ?: strokeIcon(
+        name = "IcTime",
+        pathData = "M5.75 3.75V0.75M11.75 3.75V0.75M0.75 7.75H16.75M3.75 11.75H5.75M7.75 11.75H9.75M11.75 11.75H13.75M0.75 3.75H16.75V16.75H0.75V3.75Z",
+        color = 0xFF7B5EA7,
+        strokeWidth = 1.5f,
+        translationX = 3.25f,
+        translationY = 3.25f,
+        lineJoin = StrokeJoin.Round,
+    ).also { time = it }
+
+private var card: ImageVector? = null
+val AppIcons.Card: ImageVector
+    get() = card ?: strokeIcon(
+        name = "IcCard",
+        pathData = "M0.75 4.75H16.75M2.75 8.75H5.75M7.75 8.75H9.75M0.75 0.75H16.75V11.75H0.75V0.75Z",
+        color = 0xFF7B5EA7,
+        strokeWidth = 1.5f,
+        translationX = 3.25f,
+        translationY = 5.75f,
+        lineJoin = StrokeJoin.Round,
+    ).also { card = it }

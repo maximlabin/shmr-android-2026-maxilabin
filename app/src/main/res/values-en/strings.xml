@@ -44,4 +44,12 @@
     <string name="analytics_custom_period_title">Custom period</string>
     <string name="analytics_cancel">Cancel</string>
     <string name="analytics_categories_all">All</string>
+
+    <string name="add_transaction_category">Category</string>
+    <string name="add_transaction_date">Date</string>
+    <string name="add_transaction_time">Time</string>
+    <string name="add_transaction_account">Account</string>
+    <string name="add_transaction_confirm">Save</string>
+    <string name="add_transaction_not_selected">Select</string>
+    <string name="numeric_keyboard_delete">Delete</string>
 </resources>

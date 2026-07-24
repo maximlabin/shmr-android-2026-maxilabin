@@ -22,3 +22,6 @@ val BottomNavItemSelected = Color(0xFF1D1B20)
 val BottomNavItemUnselected = Color(0xFF49454F)
 val BottomNavContainer = Color(0xFFF3EDF7)
 val BottomNavSelectedIndicator = Color(0xFFE8DEF8)
+
+val KeyboardBackground = Color(0xFFE6E0E9)
+val KeyboardKey = Color(0xFFFFFFFF)
