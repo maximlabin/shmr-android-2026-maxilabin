@@ -17,11 +17,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.CreditCard
 import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.Sell
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
@@ -34,11 +31,16 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import ru.labinmaxim.financeapp.R
+import ru.labinmaxim.financeapp.core.designsystem.icon.AppIcons
+import ru.labinmaxim.financeapp.core.designsystem.icon.Account
+import ru.labinmaxim.financeapp.core.designsystem.icon.Card
+import ru.labinmaxim.financeapp.core.designsystem.icon.Time
 import ru.labinmaxim.financeapp.ui.theme.ChartPurple
 import ru.labinmaxim.financeapp.ui.theme.Shmrandroid2026maximlabinTheme
 
@@ -57,9 +59,14 @@ private val RowHorizontalPadding = 16.dp
 private val RowVerticalPadding = 12.dp
 private val RowContentSpacing = 16.dp
 private val RowIconSize = 40.dp
-private val RowIconGlyphSize = 24.dp
+private val RowIconGlyphSize = 16.dp
+private val RowIconBorderWidth = 0.75.dp
+private val RowIconBorderColor = Color(0xFFC4C7C5)
 private val ChipHorizontalPadding = 12.dp
 private val ChipVerticalPadding = 6.dp
+
+private val KeyboardTopSpacing = 45.dp
+private val SheetBackground = Color(0xFFFFFFFF)
 
 private val ConfirmFabSize = 56.dp
 private val ConfirmFabCorner = 28.dp
@@ -96,6 +103,7 @@ fun AddTransactionSheet(
         sheetState = sheetState,
         modifier = modifier,
         shape = RoundedCornerShape(topStart = SheetCornerRadius, topEnd = SheetCornerRadius),
+        containerColor = SheetBackground,
         contentWindowInsets = { WindowInsets(0) },
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -103,14 +111,14 @@ fun AddTransactionSheet(
             AmountArea(amount = amount)
             Spacer(modifier = Modifier.height(FormTopSpacing))
             FormRow(
-                icon = Icons.Outlined.Sell,
+                icon = AppIcons.Account,
                 label = stringResource(R.string.add_transaction_category),
                 valueText = categoryText,
                 onClick = onCategoryClick,
             )
             HorizontalDivider()
             FormRow(
-                icon = Icons.Outlined.CalendarMonth,
+                icon = AppIcons.Time,
                 label = stringResource(R.string.add_transaction_date),
                 valueText = dateText,
                 onClick = onDateClick,
@@ -124,7 +132,7 @@ fun AddTransactionSheet(
             )
             HorizontalDivider()
             FormRow(
-                icon = Icons.Outlined.CreditCard,
+                icon = AppIcons.Card,
                 label = stringResource(R.string.add_transaction_account),
                 valueText = accountText,
                 onClick = onAccountClick,
@@ -150,6 +158,7 @@ fun AddTransactionSheet(
                     )
                 }
             }
+            Spacer(modifier = Modifier.height(KeyboardTopSpacing))
             NumericKeyboard(
                 onDigitClick = { onAmountChange(amount + it) },
                 onDeleteClick = { onAmountChange(amount.dropLast(1)) },
@@ -224,6 +233,7 @@ private fun FormRow(
             Surface(
                 shape = CircleShape,
                 color = MaterialTheme.colorScheme.secondaryContainer,
+                border = BorderStroke(RowIconBorderWidth, RowIconBorderColor),
                 modifier = Modifier.size(RowIconSize),
             ) {
                 Box(contentAlignment = Alignment.Center) {

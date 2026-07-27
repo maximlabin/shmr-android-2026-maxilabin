@@ -1,5 +1,6 @@
 package ru.labinmaxim.financeapp.core.util
 
+import java.io.IOException
 import java.net.ConnectException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
@@ -23,6 +24,9 @@ fun Throwable.toErrorText(): UiText = when (this) {
         in 500..599 -> UiText.Res(R.string.error_server)
         else -> rawOrGeneric()
     }
+
+    // Any other network/disk I/O failure (e.g. offline with no route).
+    is IOException -> UiText.Res(R.string.error_no_internet)
 
     else -> rawOrGeneric()
 }

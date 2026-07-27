@@ -56,4 +56,36 @@
     <string name="add_transaction_not_selected">Выбрать</string>
     <string name="add_transaction_currency" translatable="false">₽</string>
     <string name="numeric_keyboard_delete">Удалить</string>
+
+    <string name="offline_banner">Офлайн-режим. Нет подключения к интернету</string>
+
+    <string name="picker_currency_title">Валюта</string>
+    <string name="picker_selected">Выбрано</string>
+    <string name="currency_rub">Российский рубль</string>
+    <string name="currency_usd">Доллар США</string>
+    <string name="currency_eur">Евро</string>
+
+    <string name="transaction_edit_add_title">Новая операция</string>
+    <string name="transaction_edit_edit_title">Редактирование</string>
+    <string name="transaction_edit_amount">Сумма</string>
+    <string name="transaction_edit_category">Статья</string>
+    <string name="transaction_edit_account">Счёт</string>
+    <string name="transaction_edit_date">Дата</string>
+    <string name="transaction_edit_time">Время</string>
+    <string name="transaction_edit_comment">Комментарий</string>
+    <string name="transaction_edit_save">Сохранить</string>
+    <string name="transaction_edit_delete">Удалить операцию</string>
+    <string name="transaction_edit_not_selected">Не выбрано</string>
+
+    <string name="account_edit_add_title">Новый счёт</string>
+    <string name="account_edit_edit_title">Редактирование счёта</string>
+    <string name="account_edit_name">Название</string>
+    <string name="account_edit_emoji">Иконка</string>
+    <string name="account_edit_balance">Баланс</string>
+    <string name="account_edit_currency">Валюта</string>
+    <string name="account_edit_save">Сохранить</string>
+    <string name="account_edit_delete">Удалить счёт</string>
+
+    <string name="picker_dialog_cancel">Отмена</string>
+    <string name="picker_dialog_ok">ОК</string>
 </resources>

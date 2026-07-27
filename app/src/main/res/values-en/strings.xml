@@ -52,4 +52,36 @@
     <string name="add_transaction_confirm">Save</string>
     <string name="add_transaction_not_selected">Select</string>
     <string name="numeric_keyboard_delete">Delete</string>
+
+    <string name="offline_banner">Offline mode. No internet connection</string>
+
+    <string name="picker_currency_title">Currency</string>
+    <string name="picker_selected">Selected</string>
+    <string name="currency_rub">Russian ruble</string>
+    <string name="currency_usd">US dollar</string>
+    <string name="currency_eur">Euro</string>
+
+    <string name="transaction_edit_add_title">New transaction</string>
+    <string name="transaction_edit_edit_title">Edit transaction</string>
+    <string name="transaction_edit_amount">Amount</string>
+    <string name="transaction_edit_category">Category</string>
+    <string name="transaction_edit_account">Account</string>
+    <string name="transaction_edit_date">Date</string>
+    <string name="transaction_edit_time">Time</string>
+    <string name="transaction_edit_comment">Comment</string>
+    <string name="transaction_edit_save">Save</string>
+    <string name="transaction_edit_delete">Delete transaction</string>
+    <string name="transaction_edit_not_selected">Not selected</string>
+
+    <string name="account_edit_add_title">New account</string>
+    <string name="account_edit_edit_title">Edit account</string>
+    <string name="account_edit_name">Name</string>
+    <string name="account_edit_emoji">Icon</string>
+    <string name="account_edit_balance">Balance</string>
+    <string name="account_edit_currency">Currency</string>
+    <string name="account_edit_save">Save</string>
+    <string name="account_edit_delete">Delete account</string>
+
+    <string name="picker_dialog_cancel">Cancel</string>
+    <string name="picker_dialog_ok">OK</string>
 </resources>

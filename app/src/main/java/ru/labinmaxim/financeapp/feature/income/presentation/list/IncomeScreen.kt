@@ -1,5 +1,6 @@
 package ru.labinmaxim.financeapp.feature.income.presentation.list
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -7,13 +8,13 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ru.labinmaxim.financeapp.R
 import ru.labinmaxim.financeapp.core.designsystem.component.ErrorDialog
 import ru.labinmaxim.financeapp.core.designsystem.component.IconListItem
@@ -26,13 +27,15 @@ import ru.labinmaxim.financeapp.ui.theme.Shmrandroid2026maximlabinTheme
 fun IncomeScreen(
     onSettingsClick: () -> Unit,
     onAnalyticsClick: () -> Unit,
-    viewModel: IncomeViewModel = viewModel(),
+    onItemClick: (Long) -> Unit = {},
+    viewModel: IncomeViewModel = hiltViewModel(),
 ) {
-    val uiState by viewModel.uiState.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     IncomeScreenContent(
         uiState = uiState,
         onSettingsClick = onSettingsClick,
         onAnalyticsClick = onAnalyticsClick,
+        onItemClick = onItemClick,
         onRetry = viewModel::retry,
     )
 }
@@ -42,6 +45,7 @@ private fun IncomeScreenContent(
     uiState: IncomeUiState,
     onSettingsClick: () -> Unit,
     onAnalyticsClick: () -> Unit = {},
+    onItemClick: (Long) -> Unit = {},
     onRetry: () -> Unit = {},
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
@@ -60,11 +64,13 @@ private fun IncomeScreenContent(
                 totalText = uiState.totalText,
                 key = { it.id },
             ) { income ->
-                IconListItem(
-                    emoji = income.emoji,
-                    title = income.title,
-                    trailText = income.trailText,
-                )
+                Box(modifier = Modifier.clickable { onItemClick(income.id.toLong()) }) {
+                    IconListItem(
+                        emoji = income.emoji,
+                        title = income.title,
+                        trailText = income.trailText,
+                    )
+                }
             }
         }
     }

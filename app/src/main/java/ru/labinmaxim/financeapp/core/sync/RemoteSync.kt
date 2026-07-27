@@ -1,0 +1,230 @@
+package ru.labinmaxim.financeapp.core.sync
+
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.withContext
+import retrofit2.HttpException
+import ru.labinmaxim.financeapp.core.data.local.dao.AccountDao
+import ru.labinmaxim.financeapp.core.data.local.dao.CategoryDao
+import ru.labinmaxim.financeapp.core.data.local.dao.PendingOperationDao
+import ru.labinmaxim.financeapp.core.data.local.dao.TransactionDao
+import ru.labinmaxim.financeapp.core.data.local.entity.AccountEntity
+import ru.labinmaxim.financeapp.core.data.local.entity.CategoryEntity
+import ru.labinmaxim.financeapp.core.data.local.entity.EntityType
+import ru.labinmaxim.financeapp.core.data.local.entity.OpType
+import ru.labinmaxim.financeapp.core.data.local.entity.PendingOperationEntity
+import ru.labinmaxim.financeapp.core.data.local.entity.SyncState
+import ru.labinmaxim.financeapp.core.data.local.entity.TransactionEntity
+import ru.labinmaxim.financeapp.di.IoDispatcher
+import ru.labinmaxim.financeapp.core.network.FinanceApi
+import ru.labinmaxim.financeapp.core.network.dto.AccountCreateRequestDto
+import ru.labinmaxim.financeapp.core.network.dto.AccountDto
+import ru.labinmaxim.financeapp.core.network.dto.AccountUpdateRequestDto
+import ru.labinmaxim.financeapp.core.network.dto.CategoryDto
+import ru.labinmaxim.financeapp.core.network.dto.TransactionRequestDto
+import ru.labinmaxim.financeapp.core.network.dto.TransactionResponseDto
+import java.io.IOException
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/**
+ * Two-way bridge between the network and Room. [pullAll] refreshes the local
+ * cache from the server; [drainPendingOperations] pushes queued offline mutations.
+ * All network calls are guarded so an offline device never crashes the app —
+ * callers decide whether to surface or ignore the failure.
+ */
+@Singleton
+class RemoteSync @Inject constructor(
+    private val api: FinanceApi,
+    private val accountDao: AccountDao,
+    private val transactionDao: TransactionDao,
+    private val categoryDao: CategoryDao,
+    private val pendingDao: PendingOperationDao,
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
+) {
+
+    /**
+     * Pulls accounts, categories and transactions for the given date range into
+     * Room. Throws on network failure so a caller can react (or swallow it).
+     */
+    suspend fun pullAll(startDate: String, endDate: String) = withContext(ioDispatcher) {
+        val accounts = api.getAccounts()
+        accounts.forEach { upsertAccount(it) }
+
+        val categories = api.getCategories()
+        categoryDao.upsertAll(categories.map { it.toEntity() })
+
+        accounts.forEach { account ->
+            api.getTransactionsForPeriod(account.id, startDate, endDate)
+                .forEach { upsertTransaction(it) }
+        }
+    }
+
+    /**
+     * Drains the offline mutation queue in order. Returns `false` when a network
+     * or retryable server error interrupts it (the worker should retry, keeping
+     * the op); a genuinely unrecoverable server rejection (e.g. 400/422) drops the
+     * poison op and continues. An op whose prerequisite is not ready yet (e.g. a
+     * transaction whose account has not synced) is left in the queue for the next
+     * pass without being treated as a failure.
+     */
+    suspend fun drainPendingOperations(): Boolean = withContext(ioDispatcher) {
+        val ops = pendingDao.getAllOrdered()
+        for (op in ops) {
+            try {
+                val handled = when (op.entityType) {
+                    EntityType.TRANSACTION -> drainTransaction(op)
+                    EntityType.ACCOUNT -> drainAccount(op)
+                }
+                if (handled) pendingDao.deleteByLocalId(op.localId)
+                // handled == false: prerequisite not ready, keep the op for later.
+            } catch (e: IOException) {
+                return@withContext false
+            } catch (e: HttpException) {
+                if (isRetryable(e.code())) {
+                    // Transient/auth failure (e.g. expired token): keep the op and
+                    // let the worker retry instead of silently losing the mutation.
+                    return@withContext false
+                }
+                // Unrecoverable client rejection: drop the poison op to avoid a loop.
+                pendingDao.deleteByLocalId(op.localId)
+            }
+        }
+        true
+    }
+
+    /** Whether an HTTP status should be retried (op kept) rather than dropped. */
+    private fun isRetryable(code: Int): Boolean =
+        code == 401 || code == 408 || code == 429 || code in 500..599
+
+    /** @return true if the op was fully handled and can be removed from the queue. */
+    private suspend fun drainTransaction(op: PendingOperationEntity): Boolean {
+        val entity = transactionDao.getByLocalId(op.targetLocalId) ?: return true
+        return when (op.opType) {
+            OpType.CREATE -> {
+                val accountServerId = resolveAccountServerId(entity) ?: return false
+                val dto = api.createTransaction(entity.toRequest(accountServerId))
+                transactionDao.update(
+                    entity.copy(serverId = dto.id, accountId = accountServerId, syncState = SyncState.SYNCED),
+                )
+                true
+            }
+
+            OpType.UPDATE -> {
+                // The row's own CREATE has not been pushed yet: keep this op for later.
+                if (entity.serverId == null) return false
+                val accountServerId = resolveAccountServerId(entity) ?: return false
+                api.updateTransaction(entity.serverId, entity.toRequest(accountServerId))
+                transactionDao.update(entity.copy(accountId = accountServerId, syncState = SyncState.SYNCED))
+                true
+            }
+
+            OpType.DELETE -> {
+                entity.serverId?.let { api.deleteTransaction(it) }
+                transactionDao.deleteByLocalId(entity.localId)
+                true
+            }
+        }
+    }
+
+    /**
+     * Resolves the owning account's server id, preferring the local link so a
+     * transaction on an offline-created account picks up the server id assigned by
+     * that account's own (earlier) CREATE op. Returns null when the account has not
+     * synced yet, signalling the caller to defer this op.
+     */
+    private suspend fun resolveAccountServerId(tx: TransactionEntity): Int? {
+        tx.accountLocalId?.let { localId ->
+            accountDao.getByLocalId(localId)?.serverId?.let { return it }
+        }
+        return tx.accountId.takeIf { it != 0 }
+    }
+
+    /** @return true if the op was fully handled and can be removed from the queue. */
+    private suspend fun drainAccount(op: PendingOperationEntity): Boolean {
+        val entity = accountDao.getByLocalId(op.targetLocalId) ?: return true
+        return when (op.opType) {
+            OpType.CREATE -> {
+                val dto = api.createAccount(
+                    AccountCreateRequestDto(
+                        name = entity.name,
+                        emoji = entity.emoji,
+                        balance = entity.balance,
+                        currency = entity.currency,
+                    ),
+                )
+                accountDao.update(entity.copy(serverId = dto.id, syncState = SyncState.SYNCED))
+                true
+            }
+
+            OpType.UPDATE -> {
+                // Not yet created on the server: keep this op until the CREATE lands.
+                if (entity.serverId == null) return false
+                api.updateAccount(
+                    entity.serverId,
+                    AccountUpdateRequestDto(
+                        name = entity.name,
+                        emoji = entity.emoji,
+                        balance = entity.balance,
+                        currency = entity.currency,
+                    ),
+                )
+                accountDao.update(entity.copy(syncState = SyncState.SYNCED))
+                true
+            }
+
+            OpType.DELETE -> {
+                entity.serverId?.let { api.deleteAccount(it) }
+                accountDao.deleteByLocalId(entity.localId)
+                true
+            }
+        }
+    }
+
+    private suspend fun upsertAccount(dto: AccountDto) {
+        val existing = accountDao.getByServerId(dto.id)
+        val entity = AccountEntity(
+            localId = existing?.localId ?: 0,
+            serverId = dto.id,
+            name = dto.name,
+            emoji = dto.emoji,
+            balance = dto.balance,
+            currency = dto.currency,
+            createdAt = dto.createdAt,
+            updatedAt = dto.updatedAt,
+            syncState = SyncState.SYNCED,
+        )
+        if (existing == null) accountDao.insert(entity) else accountDao.update(entity)
+    }
+
+    private suspend fun upsertTransaction(dto: TransactionResponseDto) {
+        val existing = transactionDao.getByServerId(dto.id)
+        val entity = TransactionEntity(
+            localId = existing?.localId ?: 0,
+            serverId = dto.id,
+            accountId = dto.account.id,
+            categoryId = dto.category.id,
+            amount = dto.amount,
+            transactionDate = dto.transactionDate,
+            comment = dto.comment,
+            createdAt = dto.createdAt,
+            updatedAt = dto.updatedAt,
+            syncState = SyncState.SYNCED,
+        )
+        if (existing == null) transactionDao.insert(entity) else transactionDao.update(entity)
+    }
+
+    private fun TransactionEntity.toRequest(accountServerId: Int) = TransactionRequestDto(
+        accountId = accountServerId,
+        categoryId = categoryId,
+        amount = amount,
+        transactionDate = transactionDate,
+        comment = comment,
+    )
+
+    private fun CategoryDto.toEntity() = CategoryEntity(
+        id = id,
+        name = name,
+        emoji = emoji,
+        isIncome = isIncome,
+    )
+}

@@ -14,13 +14,14 @@ import ru.labinmaxim.financeapp.feature.analytics.domain.model.AnalyticsSourceCa
 import ru.labinmaxim.financeapp.feature.analytics.domain.model.AnalyticsSourceTransaction
 import ru.labinmaxim.financeapp.feature.analytics.domain.model.AnalyticsTransaction
 import ru.labinmaxim.financeapp.feature.analytics.domain.model.AnalyticsType
+import javax.inject.Inject
 
 /**
  * Pure business logic for the analytics screen: period math, filtering by type
  * and category, totals and chart aggregation. Performs no I/O — it works on
  * already-fetched domain data, so it is deterministic and easy to unit-test.
  */
-class AnalyticsCalculator {
+class AnalyticsCalculator @Inject constructor() {
 
     /** Resolves a [period] into an inclusive `startDate..endDate` pair (ISO dates). */
     fun resolveDateRange(period: AnalyticsPeriod, customText: String): Pair<String?, String?> {

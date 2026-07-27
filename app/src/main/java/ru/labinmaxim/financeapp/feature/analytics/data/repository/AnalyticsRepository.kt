@@ -2,13 +2,16 @@ package ru.labinmaxim.financeapp.feature.analytics.data.repository
 
 import java.math.BigDecimal
 import java.time.LocalDate
+import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import ru.labinmaxim.financeapp.core.network.ApiClient
-import ru.labinmaxim.financeapp.core.network.FinanceApi
-import ru.labinmaxim.financeapp.core.network.dto.AccountDto
-import ru.labinmaxim.financeapp.core.network.dto.TransactionResponseDto
+import ru.labinmaxim.financeapp.core.data.local.dao.AccountDao
+import ru.labinmaxim.financeapp.core.data.local.dao.CategoryDao
+import ru.labinmaxim.financeapp.core.data.local.dao.TransactionDao
+import ru.labinmaxim.financeapp.core.data.local.entity.AccountEntity
+import ru.labinmaxim.financeapp.core.data.local.entity.CategoryEntity
+import ru.labinmaxim.financeapp.di.IoDispatcher
+import ru.labinmaxim.financeapp.core.sync.RemoteSync
 import ru.labinmaxim.financeapp.core.util.formatMoney
 import ru.labinmaxim.financeapp.feature.analytics.domain.model.AnalyticsAccountOption
 import ru.labinmaxim.financeapp.feature.analytics.domain.model.AnalyticsCategory
@@ -30,15 +33,13 @@ data class AnalyticsResult(
 )
 
 /**
- * Fetches accounts, categories and transactions from the API, maps DTOs to
- * domain input, and delegates all calculations to [AnalyticsCalculator]. Holds
- * no business rules itself.
+ * Offline-first analytics source. Reads accounts, categories and transactions
+ * from Room (SSOT), maps entities to the calculator's domain input, and delegates
+ * all number-crunching to [AnalyticsCalculator]. [refresh] pulls a wide window
+ * from the network into Room so the empty-state search has history to work with.
  */
-class AnalyticsRepository(
-    private val api: FinanceApi = ApiClient.api,
-    private val calculator: AnalyticsCalculator = AnalyticsCalculator(),
-    private val defaultDispatcher: CoroutineDispatcher = Dispatchers.Default,
-) {
+interface AnalyticsRepository {
+    suspend fun refresh()
 
     suspend fun load(
         type: AnalyticsType,
@@ -46,26 +47,65 @@ class AnalyticsRepository(
         customPeriodText: String,
         selectedAccountId: String,
         selectedCategoryIds: Set<String>,
-    ): AnalyticsResult = withContext(defaultDispatcher) {
+    ): AnalyticsResult
+
+    suspend fun findNearestPeriod(
+        type: AnalyticsType,
+        selectedAccountId: String,
+    ): AnalyticsDateSuggestion?
+
+    companion object {
+        const val ALL_ID = "all"
+    }
+}
+
+class AnalyticsRepositoryImpl @Inject constructor(
+    private val transactionDao: TransactionDao,
+    private val accountDao: AccountDao,
+    private val categoryDao: CategoryDao,
+    private val remoteSync: RemoteSync,
+    private val calculator: AnalyticsCalculator,
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
+) : AnalyticsRepository {
+
+    override suspend fun refresh() = withContext(ioDispatcher) {
+        val today = LocalDate.now()
+        remoteSync.pullAll(
+            startDate = today.minusYears(SEARCH_WINDOW_YEARS).toString(),
+            endDate = today.toString(),
+        )
+    }
+
+    override suspend fun load(
+        type: AnalyticsType,
+        period: AnalyticsPeriod,
+        customPeriodText: String,
+        selectedAccountId: String,
+        selectedCategoryIds: Set<String>,
+    ): AnalyticsResult = withContext(ioDispatcher) {
         val (startDate, endDate) = calculator.resolveDateRange(period, customPeriodText)
-        val accounts = api.getAccounts()
-        val allCategories = api.getCategories()
+        val accounts = accountDao.getAll()
+        val categories = categoryDao.getAll()
 
         val accountOptions = listOf(
-            AnalyticsAccountOption(id = ALL_ID, name = "Все счета", subtitle = null, emoji = "💳"),
+            AnalyticsAccountOption(id = AnalyticsRepository.ALL_ID, name = "Все счета", subtitle = null, emoji = "💳"),
         ) + accounts.map { a ->
-            AnalyticsAccountOption(id = a.id.toString(), name = a.name, subtitle = a.currency, emoji = a.emoji)
+            AnalyticsAccountOption(
+                id = a.serverId?.toString() ?: a.localId.toString(),
+                name = a.name,
+                subtitle = a.currency,
+                emoji = a.emoji,
+            )
         }
 
         val categoryOptions = calculator.categoryOptions(
-            categories = allCategories.map { c ->
+            categories = categories.map { c ->
                 AnalyticsSourceCategory(id = c.id.toString(), name = c.name, emoji = c.emoji, isIncome = c.isIncome)
             },
             type = type,
         )
 
-        val source = fetchSource(targetAccounts(accounts, selectedAccountId), startDate, endDate)
-
+        val source = fetchSource(accounts, categories, selectedAccountId, startDate, endDate)
         val filtered = calculator.filter(source, type, selectedCategoryIds)
         val total = calculator.total(filtered)
         val currency = accounts.firstOrNull()?.currency ?: DEFAULT_CURRENCY
@@ -79,19 +119,17 @@ class AnalyticsRepository(
         )
     }
 
-    /**
-     * Looks across a wide window for the most recent transaction of [type] and
-     * suggests its month, so the empty state can point the user at real data.
-     * Returns `null` when there is no matching data at all.
-     */
-    suspend fun findNearestPeriod(
+    override suspend fun findNearestPeriod(
         type: AnalyticsType,
         selectedAccountId: String,
-    ): AnalyticsDateSuggestion? = withContext(defaultDispatcher) {
-        val accounts = api.getAccounts()
+    ): AnalyticsDateSuggestion? = withContext(ioDispatcher) {
+        val accounts = accountDao.getAll()
+        val categories = categoryDao.getAll()
         val today = LocalDate.now()
         val source = fetchSource(
-            accounts = targetAccounts(accounts, selectedAccountId),
+            accounts = accounts,
+            categories = categories,
+            selectedAccountId = selectedAccountId,
             startDate = today.minusYears(SEARCH_WINDOW_YEARS).toString(),
             endDate = today.toString(),
         )
@@ -99,37 +137,48 @@ class AnalyticsRepository(
         calculator.nearestPeriodSuggestion(matching)
     }
 
-    private fun targetAccounts(accounts: List<AccountDto>, selectedAccountId: String): List<AccountDto> =
-        if (selectedAccountId == ALL_ID) accounts
-        else accounts.filter { it.id.toString() == selectedAccountId }
-
     private suspend fun fetchSource(
-        accounts: List<AccountDto>,
+        accounts: List<AccountEntity>,
+        categories: List<CategoryEntity>,
+        selectedAccountId: String,
         startDate: String?,
         endDate: String?,
-    ): List<AnalyticsSourceTransaction> = accounts
-        .flatMap { account ->
-            api.getTransactionsForPeriod(accountId = account.id, startDate = startDate, endDate = endDate)
-        }
-        .map { it.toSource() }
+    ): List<AnalyticsSourceTransaction> {
+        val categoryById = categories.associateBy { it.id }
+        val currencyByServerId = accounts.associate { it.serverId to it.currency }
+        val defaultCurrency = accounts.firstOrNull()?.currency ?: DEFAULT_CURRENCY
 
-    private fun TransactionResponseDto.toSource(): AnalyticsSourceTransaction = AnalyticsSourceTransaction(
-        id = id.toString(),
-        categoryId = category.id.toString(),
-        categoryName = category.name,
-        categoryEmoji = category.emoji,
-        isIncome = category.isIncome,
-        amount = amount.toBigDecimalOrNull() ?: BigDecimal.ZERO,
-        currency = account.currency,
-        comment = comment.orEmpty(),
-        transactionDate = transactionDate,
-    )
+        return transactionDao.getAll()
+            .asSequence()
+            .filter { tx -> selectedAccountId == AnalyticsRepository.ALL_ID || tx.accountId.toString() == selectedAccountId }
+            .filter { tx -> inRange(tx.transactionDate, startDate, endDate) }
+            .mapNotNull { tx ->
+                val category = categoryById[tx.categoryId] ?: return@mapNotNull null
+                AnalyticsSourceTransaction(
+                    id = tx.localId.toString(),
+                    categoryId = category.id.toString(),
+                    categoryName = category.name,
+                    categoryEmoji = category.emoji,
+                    isIncome = category.isIncome,
+                    amount = tx.amount.toBigDecimalOrNull() ?: BigDecimal.ZERO,
+                    currency = currencyByServerId[tx.accountId] ?: defaultCurrency,
+                    comment = tx.comment.orEmpty(),
+                    transactionDate = tx.transactionDate,
+                )
+            }
+            .toList()
+    }
 
-    companion object {
-        const val ALL_ID = "all"
-        private const val DEFAULT_CURRENCY = "RUB"
+    private fun inRange(date: String, startDate: String?, endDate: String?): Boolean {
+        val d = date.take(ISO_DATE_LENGTH)
+        if (startDate != null && d < startDate) return false
+        if (endDate != null && d > endDate) return false
+        return true
+    }
 
-        // How far back the empty-state search looks for the nearest data.
-        private const val SEARCH_WINDOW_YEARS = 5L
+    private companion object {
+        const val DEFAULT_CURRENCY = "RUB"
+        const val ISO_DATE_LENGTH = 10
+        const val SEARCH_WINDOW_YEARS = 5L
     }
 }

@@ -26,12 +26,15 @@ private fun strokeIcon(
     translationX: Float = 0f,
     translationY: Float = 0f,
     lineJoin: StrokeJoin = StrokeJoin.Miter,
+    // Square viewport size. Tighten it to the path's visual bounds so the glyph
+    // fills its render box edge-to-edge instead of sitting inset (default 24).
+    viewport: Float = 24f,
 ): ImageVector = ImageVector.Builder(
     name = name,
-    defaultWidth = 24.dp,
-    defaultHeight = 24.dp,
-    viewportWidth = 24f,
-    viewportHeight = 24f,
+    defaultWidth = viewport.dp,
+    defaultHeight = viewport.dp,
+    viewportWidth = viewport,
+    viewportHeight = viewport,
 )
     .addGroup(scaleX = scale, scaleY = scale, translationX = translationX, translationY = translationY)
     .addPath(
@@ -103,9 +106,10 @@ val AppIcons.Account: ImageVector
         pathData = "M11.75 0.75H0.75V16.75H11.75L16.75 8.75L11.75 0.75Z",
         color = 0xFF7B5EA7,
         strokeWidth = 1.5f,
-        translationX = 3.25f,
-        translationY = 3.25f,
+        translationX = 0f,
+        translationY = 0f,
         lineJoin = StrokeJoin.Round,
+        viewport = 17.5f,
     ).also { account = it }
 
 private var time: ImageVector? = null
@@ -115,9 +119,10 @@ val AppIcons.Time: ImageVector
         pathData = "M5.75 3.75V0.75M11.75 3.75V0.75M0.75 7.75H16.75M3.75 11.75H5.75M7.75 11.75H9.75M11.75 11.75H13.75M0.75 3.75H16.75V16.75H0.75V3.75Z",
         color = 0xFF7B5EA7,
         strokeWidth = 1.5f,
-        translationX = 3.25f,
-        translationY = 3.25f,
+        translationX = 0f,
+        translationY = 0f,
         lineJoin = StrokeJoin.Round,
+        viewport = 17.5f,
     ).also { time = it }
 
 private var card: ImageVector? = null
@@ -127,7 +132,9 @@ val AppIcons.Card: ImageVector
         pathData = "M0.75 4.75H16.75M2.75 8.75H5.75M7.75 8.75H9.75M0.75 0.75H16.75V11.75H0.75V0.75Z",
         color = 0xFF7B5EA7,
         strokeWidth = 1.5f,
-        translationX = 3.25f,
-        translationY = 5.75f,
+        translationX = 0f,
+        // Card path is 11 tall in a 17.5 box → offset to centre it vertically.
+        translationY = 2.5f,
         lineJoin = StrokeJoin.Round,
+        viewport = 17.5f,
     ).also { card = it }

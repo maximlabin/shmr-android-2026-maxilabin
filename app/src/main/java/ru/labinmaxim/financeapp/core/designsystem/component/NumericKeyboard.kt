@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -34,6 +33,9 @@ import ru.labinmaxim.financeapp.ui.theme.KeyboardKey
 import ru.labinmaxim.financeapp.ui.theme.Shmrandroid2026maximlabinTheme
 
 private val KeyboardPadding = 6.dp
+private val KeyboardBottomBlockHeight = 20.dp
+
+private val KeyboardBottomSpace = 38.dp
 private val KeyboardSpacing = 6.dp
 private val KeyHeight = 48.dp
 private val KeyCornerRadius = 8.dp
@@ -62,32 +64,36 @@ fun NumericKeyboard(
     onDeleteClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(KeyboardBackground)
-            .navigationBarsPadding()
-            .padding(KeyboardPadding),
-        verticalArrangement = Arrangement.spacedBy(KeyboardSpacing),
+    Column(modifier = modifier.fillMaxWidth()
+        .background(KeyboardBackground)
     ) {
-        DigitRows.forEach { row ->
-            KeyRow {
-                row.forEach { digit ->
-                    DigitKey(digit = digit, onClick = onDigitClick)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(KeyboardPadding),
+            verticalArrangement = Arrangement.spacedBy(KeyboardSpacing),
+        ) {
+            DigitRows.forEach { row ->
+                KeyRow {
+                    row.forEach { digit ->
+                        DigitKey(digit = digit, onClick = onDigitClick)
+                    }
                 }
             }
-        }
-        KeyRow {
-            Spacer(modifier = Modifier.weight(1f))
-            DigitKey(digit = 0, onClick = onDigitClick)
-            KeyCell(onClick = onDeleteClick) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Outlined.Backspace,
-                    contentDescription = stringResource(R.string.numeric_keyboard_delete),
-                    modifier = Modifier.size(KeyIconSize),
-                )
+            KeyRow {
+                Spacer(modifier = Modifier.weight(1f))
+                DigitKey(digit = 0, onClick = onDigitClick)
+                KeyCell(onClick = onDeleteClick) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Outlined.Backspace,
+                        contentDescription = stringResource(R.string.numeric_keyboard_delete),
+                        modifier = Modifier.size(KeyIconSize),
+                    )
+                }
             }
+            Spacer(modifier = Modifier.height(KeyboardBottomBlockHeight))
         }
+        Spacer(modifier = Modifier.height(KeyboardBottomSpace))
     }
 }
 
