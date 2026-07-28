@@ -1,4 +1,4 @@
-package ru.labinmaxim.financeapp.feature.analytics.presentation
+package ru.labinmaxim.financeapp.core.designsystem.component
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -7,11 +7,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -44,21 +42,23 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import java.text.SimpleDateFormat
-import java.util.Calendar
-import java.util.Locale
-import java.util.TimeZone
 import ru.labinmaxim.financeapp.R
 import ru.labinmaxim.financeapp.core.util.CalendarGrid
+import java.text.SimpleDateFormat
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
+import java.util.Locale
+import java.util.TimeZone
 
-private val CustomPeriodHorizontalPadding = 24.dp
-private val CustomPeriodTitleFontSize = 20.sp
-private val CustomPeriodTitleBottomPadding = 16.dp
-private val CustomPeriodFieldSpacing = 12.dp
-private val CustomPeriodFieldVerticalPadding = 10.dp
-private val CustomPeriodButtonsTopPadding = 32.dp
-private val CustomPeriodButtonsBottomPadding = 32.dp
-private val CustomPeriodButtonsSpacing = 12.dp
+private val SheetHorizontalPadding = 24.dp
+private val SheetTitleFontSize = 20.sp
+private val SheetTitleBottomPadding = 16.dp
+private val FieldSpacing = 12.dp
+private val FieldVerticalPadding = 10.dp
+private val ButtonsTopPadding = 32.dp
+private val ButtonsBottomPadding = 32.dp
+private val ButtonsSpacing = 12.dp
 
 private val CalendarBackground = Color.White
 private val CalendarSelectedDay = Color(0xFF6750A4)
@@ -69,9 +69,12 @@ private val CalendarBorderColor = Color(0xFFC4C7C5)
 
 private val RU_MONTHS = listOf(
     "Январь", "Февраль", "Март", "Апрель", "Май", "Июнь",
-    "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"
+    "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь",
 )
 private val RU_WEEKDAYS = listOf("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс")
+
+private fun LocalDate.toUtcMillis(): Long = CalendarGrid.utcMillis(year, monthValue - 1, dayOfMonth)
+private fun Long.toUtcLocalDate(): LocalDate = Instant.ofEpochMilli(this).atZone(ZoneOffset.UTC).toLocalDate()
 
 private fun formatChip(millis: Long?): String {
     if (millis == null) return ""
@@ -80,23 +83,26 @@ private fun formatChip(millis: Long?): String {
     return fmt.format(millis)
 }
 
-private fun formatRange(startMillis: Long, endMillis: Long): String {
-    val fmt = SimpleDateFormat("dd.MM.yyyy", Locale.getDefault())
-    fmt.timeZone = TimeZone.getTimeZone("UTC")
-    return "${fmt.format(startMillis)} – ${fmt.format(endMillis)}"
-}
-
+/**
+ * Two-month range calendar in a bottom sheet (the analytics "custom period"
+ * picker, lifted into the design system so any screen can filter by date range).
+ * Tap a start day, then an end day; [onApply] fires with a normalised
+ * `start <= end` pair. Optional [initialStart]/[initialEnd] preselect a range and
+ * anchor the first visible month.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun CustomPeriodBottomSheet(
-    onApply: (String) -> Unit,
+fun DateRangeBottomSheet(
+    onApply: (start: LocalDate, end: LocalDate) -> Unit,
     onDismiss: () -> Unit,
+    initialStart: LocalDate? = null,
+    initialEnd: LocalDate? = null,
 ) {
-    val today = Calendar.getInstance()
-    var startMillis by remember { mutableStateOf<Long?>(null) }
-    var endMillis by remember { mutableStateOf<Long?>(null) }
-    var displayYear by remember { mutableIntStateOf(today.get(Calendar.YEAR)) }
-    var displayMonth by remember { mutableIntStateOf(today.get(Calendar.MONTH)) }
+    var startMillis by remember { mutableStateOf(initialStart?.toUtcMillis()) }
+    var endMillis by remember { mutableStateOf(initialEnd?.toUtcMillis()) }
+    val anchor = initialStart ?: LocalDate.now()
+    var displayYear by remember { mutableIntStateOf(anchor.year) }
+    var displayMonth by remember { mutableIntStateOf(anchor.monthValue - 1) }
 
     fun onDayClick(millis: Long) {
         when {
@@ -118,28 +124,27 @@ internal fun CustomPeriodBottomSheet(
         ) {
             Text(
                 text = stringResource(R.string.analytics_custom_period_title),
-                fontSize = CustomPeriodTitleFontSize,
+                fontSize = SheetTitleFontSize,
                 fontWeight = FontWeight.Medium,
                 color = CalendarDayText,
                 modifier = Modifier.padding(
-                    start = CustomPeriodHorizontalPadding,
-                    end = CustomPeriodHorizontalPadding,
-                    bottom = CustomPeriodTitleBottomPadding,
+                    start = SheetHorizontalPadding,
+                    end = SheetHorizontalPadding,
+                    bottom = SheetTitleBottomPadding,
                 ),
             )
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = CustomPeriodHorizontalPadding),
+                    .padding(horizontal = SheetHorizontalPadding),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(CustomPeriodFieldSpacing),
+                horizontalArrangement = Arrangement.spacedBy(FieldSpacing),
             ) {
                 DateField(text = formatChip(startMillis), modifier = Modifier.weight(1f))
                 Text("—", style = MaterialTheme.typography.bodyMedium, color = CalendarBorderColor)
                 DateField(text = formatChip(endMillis), modifier = Modifier.weight(1f))
             }
             Spacer(modifier = Modifier.height(8.dp))
-            // First month with navigation arrows
             CalendarMonth(
                 year = displayYear,
                 month = displayMonth,
@@ -156,7 +161,6 @@ internal fun CustomPeriodBottomSheet(
                 },
                 onDayClick = ::onDayClick,
             )
-            // Second month without navigation
             val (nextYear, nextMon) = CalendarGrid.nextMonth(displayYear, displayMonth)
             CalendarMonth(
                 year = nextYear,
@@ -172,12 +176,12 @@ internal fun CustomPeriodBottomSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(
-                        start = CustomPeriodHorizontalPadding,
-                        end = CustomPeriodHorizontalPadding,
-                        top = CustomPeriodButtonsTopPadding,
-                        bottom = CustomPeriodButtonsBottomPadding,
+                        start = SheetHorizontalPadding,
+                        end = SheetHorizontalPadding,
+                        top = ButtonsTopPadding,
+                        bottom = ButtonsBottomPadding,
                     ),
-                horizontalArrangement = Arrangement.spacedBy(CustomPeriodButtonsSpacing, Alignment.End),
+                horizontalArrangement = Arrangement.spacedBy(ButtonsSpacing, Alignment.End),
             ) {
                 TextButton(onClick = onDismiss) {
                     Text(text = stringResource(R.string.analytics_cancel))
@@ -185,7 +189,9 @@ internal fun CustomPeriodBottomSheet(
                 Button(
                     onClick = {
                         val s = startMillis; val e = endMillis
-                        if (s != null && e != null) onApply(formatRange(s, e))
+                        if (s != null && e != null) {
+                            onApply(minOf(s, e).toUtcLocalDate(), maxOf(s, e).toUtcLocalDate())
+                        }
                     },
                     enabled = startMillis != null && endMillis != null,
                 ) {
@@ -208,7 +214,6 @@ private fun CalendarMonth(
     onDayClick: (Long) -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
-        // Month header
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -238,7 +243,6 @@ private fun CalendarMonth(
                 modifier = Modifier.align(Alignment.Center),
             )
         }
-        // Weekday row
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -256,7 +260,6 @@ private fun CalendarMonth(
             }
         }
         Spacer(modifier = Modifier.height(4.dp))
-        // Day grid
         val firstDow = CalendarGrid.firstDayOfWeekMon(year, month)
         val daysInMonth = CalendarGrid.daysInMonth(year, month)
         val totalCells = firstDow + daysInMonth
@@ -355,7 +358,7 @@ private fun DateField(text: String, modifier: Modifier = Modifier) {
             color = CalendarDayText,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = CustomPeriodFieldVerticalPadding),
+                .padding(vertical = FieldVerticalPadding),
             textAlign = TextAlign.Center,
         )
     }

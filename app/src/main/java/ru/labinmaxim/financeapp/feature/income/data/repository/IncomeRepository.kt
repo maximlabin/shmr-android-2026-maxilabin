@@ -14,7 +14,6 @@ import ru.labinmaxim.financeapp.core.sync.RemoteSync
 import ru.labinmaxim.financeapp.core.util.formatMoney
 import ru.labinmaxim.financeapp.feature.income.domain.model.Income
 import java.math.BigDecimal
-import java.time.LocalDate
 import javax.inject.Inject
 
 data class IncomeData(
@@ -22,10 +21,10 @@ data class IncomeData(
     val totalText: String,
 )
 
-/** Offline-first income list for the current month, backed by Room. */
+/** Offline-first income list for a chosen date range, backed by Room. */
 interface IncomeRepository {
-    fun observeIncome(): Flow<IncomeData>
-    suspend fun refresh()
+    fun observeIncome(startDate: String, endDate: String): Flow<IncomeData>
+    suspend fun refresh(startDate: String, endDate: String)
 }
 
 class IncomeRepositoryImpl @Inject constructor(
@@ -36,7 +35,7 @@ class IncomeRepositoryImpl @Inject constructor(
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) : IncomeRepository {
 
-    override fun observeIncome(): Flow<IncomeData> = combine(
+    override fun observeIncome(startDate: String, endDate: String): Flow<IncomeData> = combine(
         transactionDao.observeAll(),
         categoryDao.observeAll(),
         accountDao.observeAll(),
@@ -44,10 +43,9 @@ class IncomeRepositoryImpl @Inject constructor(
         val categoryById = categories.associateBy { it.id }
         val currencyByAccountId = accounts.associate { it.serverId to it.currency }
         val defaultCurrency = accounts.firstOrNull()?.currency ?: DEFAULT_CURRENCY
-        val monthStart = LocalDate.now().withDayOfMonth(1).toString()
 
         val income = transactions
-            .filter { it.transactionDate.take(ISO_DATE_LENGTH) >= monthStart }
+            .filter { it.transactionDate.take(ISO_DATE_LENGTH) in startDate..endDate }
             .mapNotNull { tx ->
                 val category = categoryById[tx.categoryId] ?: return@mapNotNull null
                 if (!category.isIncome) return@mapNotNull null
@@ -65,12 +63,8 @@ class IncomeRepositoryImpl @Inject constructor(
         )
     }
 
-    override suspend fun refresh() = withContext(ioDispatcher) {
-        val today = LocalDate.now()
-        remoteSync.pullAll(
-            startDate = today.withDayOfMonth(1).toString(),
-            endDate = today.toString(),
-        )
+    override suspend fun refresh(startDate: String, endDate: String) = withContext(ioDispatcher) {
+        remoteSync.pullAll(startDate = startDate, endDate = endDate)
     }
 
     private fun TransactionEntity.toDomain(category: CategoryEntity, currency: String) = Income(

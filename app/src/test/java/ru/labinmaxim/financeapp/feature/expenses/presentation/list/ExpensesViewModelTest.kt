@@ -30,13 +30,13 @@ class ExpensesViewModelTest {
     private val expensesFlow = MutableStateFlow(ExpensesData(items = emptyList(), totalText = "0 ₽"))
 
     private fun viewModel(): ExpensesViewModel {
-        every { repository.observeExpenses() } returns expensesFlow
+        every { repository.observeExpenses(any(), any()) } returns expensesFlow
         return ExpensesViewModel(repository)
     }
 
     @Test
     fun `shows Content once the repository already has cached items`() = runTest {
-        coEvery { repository.refresh() } returns Unit
+        coEvery { repository.refresh(any(), any()) } returns Unit
         val item = expense()
         expensesFlow.value = ExpensesData(items = listOf(item), totalText = "500 ₽")
 
@@ -51,7 +51,7 @@ class ExpensesViewModelTest {
 
     @Test
     fun `stays Loading while the initial refresh never completes`() = runTest {
-        coEvery { repository.refresh() } coAnswers { delay(Long.MAX_VALUE / 2) }
+        coEvery { repository.refresh(any(), any()) } coAnswers { delay(Long.MAX_VALUE / 2) }
 
         val vm = viewModel()
 
@@ -62,7 +62,7 @@ class ExpensesViewModelTest {
 
     @Test
     fun `moves to Empty once refresh finishes with no data and no error`() = runTest {
-        coEvery { repository.refresh() } returns Unit
+        coEvery { repository.refresh(any(), any()) } returns Unit
 
         val vm = viewModel()
 
@@ -73,7 +73,7 @@ class ExpensesViewModelTest {
 
     @Test
     fun `moves to Error when the refresh fails and the cache is empty`() = runTest {
-        coEvery { repository.refresh() } throws IOException("offline")
+        coEvery { repository.refresh(any(), any()) } throws IOException("offline")
 
         val vm = viewModel()
 
@@ -84,7 +84,7 @@ class ExpensesViewModelTest {
 
     @Test
     fun `retry re-triggers a refresh`() = runTest {
-        coEvery { repository.refresh() } returns Unit
+        coEvery { repository.refresh(any(), any()) } returns Unit
         val vm = viewModel()
 
         vm.uiState.test {
@@ -93,7 +93,7 @@ class ExpensesViewModelTest {
             cancelAndIgnoreRemainingEvents()
         }
 
-        coVerify(exactly = 2) { repository.refresh() }
+        coVerify(exactly = 2) { repository.refresh(any(), any()) }
     }
 
     private fun expense(id: String = "1") = Expenses(

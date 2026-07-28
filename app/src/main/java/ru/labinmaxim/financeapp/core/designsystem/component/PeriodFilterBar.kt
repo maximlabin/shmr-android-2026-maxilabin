@@ -38,6 +38,7 @@ fun PeriodFilterBar(
     onSettingsClick: () -> Unit,
     modifier: Modifier = Modifier,
     onAnalyticsClick: () -> Unit = {},
+    onPeriodClick: () -> Unit = {},
 ) {
     Row(
         modifier = modifier
@@ -49,6 +50,7 @@ fun PeriodFilterBar(
         Surface(
             shape = RoundedCornerShape(percent = 50),
             color = MaterialTheme.colorScheme.surfaceVariant,
+            modifier = Modifier.clickable(onClick = onPeriodClick),
         ) {
             Row(
                 modifier = Modifier

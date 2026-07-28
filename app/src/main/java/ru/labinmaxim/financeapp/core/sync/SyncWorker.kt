@@ -36,7 +36,6 @@ class SyncWorker @AssistedInject constructor(
             )
             Result.success()
         } catch (e: Exception) {
-            // Queue is already flushed; a failed pull can just wait for next run.
             Result.retry()
         }
     }

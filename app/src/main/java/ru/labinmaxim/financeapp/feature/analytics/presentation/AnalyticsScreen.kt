@@ -31,6 +31,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ru.labinmaxim.financeapp.R
 import ru.labinmaxim.financeapp.core.designsystem.component.AppTopBar
+import ru.labinmaxim.financeapp.core.designsystem.component.DateRangeBottomSheet
 import ru.labinmaxim.financeapp.core.designsystem.component.ErrorDialog
 import ru.labinmaxim.financeapp.feature.analytics.data.mock.AnalyticsMockData
 import ru.labinmaxim.financeapp.feature.analytics.domain.model.AnalyticsFilters
@@ -38,6 +39,10 @@ import ru.labinmaxim.financeapp.feature.analytics.domain.model.AnalyticsPeriod
 import ru.labinmaxim.financeapp.feature.analytics.domain.model.AnalyticsType
 import ru.labinmaxim.financeapp.ui.theme.FontSize
 import ru.labinmaxim.financeapp.ui.theme.Shmrandroid2026maximlabinTheme
+import java.time.format.DateTimeFormatter
+
+// Matches AnalyticsCalculator.parseCustomPeriod's expected "dd.MM.yyyy – dd.MM.yyyy".
+private val CustomPeriodFormat = DateTimeFormatter.ofPattern("dd.MM.yyyy")
 
 private val TransactionsBlockTopSpacing = 24.dp
 private val TransactionsTitleHorizontalPadding = 16.dp
@@ -215,9 +220,9 @@ private fun AnalyticsFilterPanel(
     }
 
     if (showCustomPeriodSheet) {
-        CustomPeriodBottomSheet(
-            onApply = { text ->
-                onCustomPeriodSelected(text)
+        DateRangeBottomSheet(
+            onApply = { start, end ->
+                onCustomPeriodSelected("${start.format(CustomPeriodFormat)} – ${end.format(CustomPeriodFormat)}")
                 showCustomPeriodSheet = false
             },
             onDismiss = { showCustomPeriodSheet = false },
