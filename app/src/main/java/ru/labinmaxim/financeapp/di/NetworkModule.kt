@@ -17,7 +17,6 @@ import ru.labinmaxim.financeapp.core.network.AuthInterceptor
 import ru.labinmaxim.financeapp.core.network.ConnectivityObserver
 import ru.labinmaxim.financeapp.core.network.ConnectivityObserverImpl
 import ru.labinmaxim.financeapp.core.network.FinanceApi
-import ru.labinmaxim.financeapp.core.network.RetryInterceptor
 import java.util.concurrent.TimeUnit
 import javax.inject.Singleton
 
@@ -40,7 +39,6 @@ object NetworkModule {
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)
         .addInterceptor(AuthInterceptor())
-        .addInterceptor(RetryInterceptor())
         .addInterceptor(
             HttpLoggingInterceptor().apply {
                 level = if (BuildConfig.DEBUG) {

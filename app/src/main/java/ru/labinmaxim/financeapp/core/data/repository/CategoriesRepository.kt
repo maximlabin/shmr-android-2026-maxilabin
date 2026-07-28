@@ -9,6 +9,7 @@ import ru.labinmaxim.financeapp.core.data.local.entity.CategoryEntity
 import ru.labinmaxim.financeapp.di.IoDispatcher
 import ru.labinmaxim.financeapp.core.domain.model.Category
 import ru.labinmaxim.financeapp.core.network.FinanceApi
+import ru.labinmaxim.financeapp.core.network.retryOn5xx
 import javax.inject.Inject
 
 /** Offline-first access to categories (reference data) for pickers. */
@@ -32,7 +33,7 @@ class CategoriesRepositoryImpl @Inject constructor(
     }
 
     override suspend fun refresh() = withContext(ioDispatcher) {
-        val categories = api.getCategories()
+        val categories = retryOn5xx { api.getCategories() }
         categoryDao.upsertAll(
             categories.map { CategoryEntity(it.id, it.name, it.emoji, it.isIncome) },
         )

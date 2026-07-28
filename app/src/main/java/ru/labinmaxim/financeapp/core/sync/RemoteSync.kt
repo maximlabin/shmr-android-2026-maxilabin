@@ -16,6 +16,7 @@ import ru.labinmaxim.financeapp.core.data.local.entity.SyncState
 import ru.labinmaxim.financeapp.core.data.local.entity.TransactionEntity
 import ru.labinmaxim.financeapp.di.IoDispatcher
 import ru.labinmaxim.financeapp.core.network.FinanceApi
+import ru.labinmaxim.financeapp.core.network.retryOn5xx
 import ru.labinmaxim.financeapp.core.network.dto.AccountCreateRequestDto
 import ru.labinmaxim.financeapp.core.network.dto.AccountDto
 import ru.labinmaxim.financeapp.core.network.dto.AccountUpdateRequestDto
@@ -47,14 +48,14 @@ class RemoteSync @Inject constructor(
      * Room. Throws on network failure so a caller can react (or swallow it).
      */
     suspend fun pullAll(startDate: String, endDate: String) = withContext(ioDispatcher) {
-        val accounts = api.getAccounts()
+        val accounts = retryOn5xx { api.getAccounts() }
         accounts.forEach { upsertAccount(it) }
 
-        val categories = api.getCategories()
+        val categories = retryOn5xx { api.getCategories() }
         categoryDao.upsertAll(categories.map { it.toEntity() })
 
         accounts.forEach { account ->
-            api.getTransactionsForPeriod(account.id, startDate, endDate)
+            retryOn5xx { api.getTransactionsForPeriod(account.id, startDate, endDate) }
                 .forEach { upsertTransaction(it) }
         }
     }
