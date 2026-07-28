@@ -1,21 +1,12 @@
 package ru.labinmaxim.financeapp.feature.transactions.presentation.edit
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -26,7 +17,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.Flow
@@ -36,13 +26,9 @@ import ru.labinmaxim.financeapp.core.designsystem.component.ErrorDialog
 import ru.labinmaxim.financeapp.core.domain.model.AccountDetails
 import ru.labinmaxim.financeapp.core.domain.model.Category
 import ru.labinmaxim.financeapp.core.util.formatMoney
-import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
-import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
-
-private val DialogRowSpacing = 12.dp
 
 private val DateFormatter = DateTimeFormatter.ofPattern("d MMMM")
 private val TimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
@@ -81,6 +67,7 @@ fun TransactionEditScreen(
             onCategorySelected = viewModel::onCategorySelected,
             onAccountSelected = viewModel::onAccountSelected,
             onConfirm = viewModel::onSave,
+            onDelete = viewModel::onDelete,
             onDismiss = onDone,
         )
     }
@@ -102,6 +89,7 @@ private fun TransactionEditSheet(
     onCategorySelected: (Category) -> Unit,
     onAccountSelected: (AccountDetails) -> Unit,
     onConfirm: () -> Unit,
+    onDelete: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     var showCategoryDialog by remember { mutableStateOf(false) }
@@ -124,14 +112,17 @@ private fun TransactionEditSheet(
         onDateClick = { showDateDialog = true },
         onTimeClick = { showTimeDialog = true },
         onAccountClick = { showAccountDialog = true },
+        showDelete = content.isEdit,
+        onDelete = onDelete,
     )
 
     if (showCategoryDialog) {
-        SingleChoiceDialog(
+        SelectionBottomSheet(
             title = stringResource(R.string.transaction_edit_category),
             options = content.categories,
             selected = content.selectedCategory,
-            optionLabel = { "${it.emoji} ${it.name}" },
+            emojiOf = { it.emoji },
+            nameOf = { it.name },
             onSelect = {
                 onCategorySelected(it)
                 showCategoryDialog = false
@@ -141,11 +132,13 @@ private fun TransactionEditSheet(
     }
 
     if (showAccountDialog) {
-        SingleChoiceDialog(
+        SelectionBottomSheet(
             title = stringResource(R.string.transaction_edit_account),
             options = content.accounts,
             selected = content.selectedAccount,
-            optionLabel = { "${it.name} · ${formatMoney(it.balance, it.currency)}" },
+            emojiOf = { it.emoji },
+            nameOf = { it.name },
+            subtitleOf = { formatMoney(it.balance, it.currency) },
             onSelect = {
                 onAccountSelected(it)
                 showAccountDialog = false
@@ -155,7 +148,7 @@ private fun TransactionEditSheet(
     }
 
     if (showDateDialog) {
-        DatePickerModal(
+        DatePickerBottomSheet(
             initialDate = content.date,
             onConfirm = {
                 onDateChange(it)
@@ -174,86 +167,6 @@ private fun TransactionEditSheet(
             },
             onDismiss = { showTimeDialog = false },
         )
-    }
-}
-
-@Composable
-private fun <T> SingleChoiceDialog(
-    title: String,
-    options: List<T>,
-    selected: T?,
-    optionLabel: (T) -> String,
-    onSelect: (T) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            Column {
-                options.forEach { option ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .selectable(
-                                selected = option == selected,
-                                onClick = { onSelect(option) },
-                            )
-                            .padding(vertical = DialogRowSpacing),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(DialogRowSpacing),
-                    ) {
-                        RadioButton(
-                            selected = option == selected,
-                            onClick = { onSelect(option) },
-                        )
-                        Text(text = optionLabel(option))
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.picker_dialog_cancel))
-            }
-        },
-    )
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun DatePickerModal(
-    initialDate: LocalDate,
-    onConfirm: (LocalDate) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val state = rememberDatePickerState(
-        initialSelectedDateMillis = initialDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
-    )
-    DatePickerDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    val millis = state.selectedDateMillis
-                    val date = if (millis != null) {
-                        Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
-                    } else {
-                        initialDate
-                    }
-                    onConfirm(date)
-                },
-            ) {
-                Text(stringResource(R.string.picker_dialog_ok))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.picker_dialog_cancel))
-            }
-        },
-    ) {
-        DatePicker(state = state)
     }
 }
 

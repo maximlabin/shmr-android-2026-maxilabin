@@ -54,6 +54,8 @@
     <string name="numeric_keyboard_delete">Delete</string>
 
     <string name="offline_banner">Offline mode. No internet connection</string>
+    <string name="offline_banner_close">Dismiss</string>
+    <string name="connection_restored_banner">Connection restored</string>
 
     <string name="picker_currency_title">Currency</string>
     <string name="picker_selected">Selected</string>
@@ -81,6 +83,7 @@
     <string name="account_edit_currency">Currency</string>
     <string name="account_edit_save">Save</string>
     <string name="account_edit_delete">Delete account</string>
+    <string name="account_edit_not_set">Not set</string>
 
     <string name="picker_dialog_cancel">Cancel</string>
     <string name="picker_dialog_ok">OK</string>

@@ -9,6 +9,7 @@ import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.scene.DialogSceneStrategy
 import androidx.navigation3.ui.NavDisplay
 import ru.labinmaxim.financeapp.feature.accounts.presentation.edit.AccountEditScreen
 import ru.labinmaxim.financeapp.feature.accounts.presentation.list.AccountsScreen
@@ -26,6 +27,7 @@ fun AppNavHost(backStack: NavBackStack<NavKey>, contentPadding: PaddingValues) {
         backStack = backStack,
         onBack = { backStack.removeLastOrNull() },
         modifier = Modifier.padding(contentPadding),
+        sceneStrategies = listOf(DialogSceneStrategy()),
         entryDecorators = listOf(
             rememberSaveableStateHolderNavEntryDecorator(),
             rememberViewModelStoreNavEntryDecorator(),
@@ -60,14 +62,14 @@ fun AppNavHost(backStack: NavBackStack<NavKey>, contentPadding: PaddingValues) {
             }
             entry<AppScreen.Settings> { SettingsScreen() }
             entry<AppScreen.Analytics> { AnalyticsScreen(onBackClick = { backStack.removeLastOrNull() }) }
-            entry<AppScreen.TransactionEdit> { key ->
+            entry<AppScreen.TransactionEdit>(metadata = DialogSceneStrategy.dialog()) { key ->
                 TransactionEditScreen(
                     isIncome = key.isIncome,
                     transactionLocalId = key.transactionLocalId,
                     onDone = { backStack.removeLastOrNull() },
                 )
             }
-            entry<AppScreen.AccountEdit> { key ->
+            entry<AppScreen.AccountEdit>(metadata = DialogSceneStrategy.dialog()) { key ->
                 AccountEditScreen(
                     accountLocalId = key.accountLocalId,
                     onDone = { backStack.removeLastOrNull() },

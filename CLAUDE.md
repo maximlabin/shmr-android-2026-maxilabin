@@ -67,6 +67,7 @@ Dependency versions are managed centrally in `gradle/libs.versions.toml`.
 
 ## Conventions
 
+- Keep logic out of composables. UI files should only lay out state and forward events; any computation (date/calendar math, formatting, parsing, mapping, business rules) lives in ViewModels, use cases, or `core/util` helpers so it stays unit-testable. Example: the month-grid math lives in `core/util/CalendarGrid.kt`, not in the calendar composables.
 - Screen composables split into a public entry-point (takes ViewModel) and a private `XxxScreenContent` (takes UiState) to enable `@Preview` without a ViewModel.
 - Dimension constants are `private val` at the top of each file in `dp`/`sp`, not in a shared tokens file.
 - Strings live in `res/values/strings.xml` (Russian) and `res/values-en/strings.xml` (English).

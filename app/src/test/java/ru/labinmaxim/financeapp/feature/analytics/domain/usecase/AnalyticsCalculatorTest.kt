@@ -163,9 +163,7 @@ class AnalyticsCalculatorTest {
         assertTrue(result.none { it.id == AnalyticsCalculator.OTHER_CATEGORY_ID })
     }
 
-    // endregion
 
-    // region toTransactions
 
     @Test
     fun `toTransactions orders newest first and formats money`() {

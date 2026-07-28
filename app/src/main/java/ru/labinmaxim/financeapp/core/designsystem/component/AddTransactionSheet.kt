@@ -27,6 +27,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -96,6 +97,8 @@ fun AddTransactionSheet(
     onDateClick: () -> Unit = {},
     onTimeClick: () -> Unit = {},
     onAccountClick: () -> Unit = {},
+    showDelete: Boolean = false,
+    onDelete: () -> Unit = {},
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
@@ -108,7 +111,10 @@ fun AddTransactionSheet(
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Spacer(modifier = Modifier.height(SheetContentTopSpacing))
-            AmountArea(amount = amount)
+            AmountArea(
+                amount = amount,
+                currencySymbol = stringResource(R.string.add_transaction_currency),
+            )
             Spacer(modifier = Modifier.height(FormTopSpacing))
             FormRow(
                 icon = AppIcons.Account,
@@ -142,8 +148,17 @@ fun AddTransactionSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(ConfirmFabPadding),
-                horizontalArrangement = Arrangement.End,
+                horizontalArrangement = if (showDelete) Arrangement.SpaceBetween else Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
+                if (showDelete) {
+                    TextButton(onClick = onDelete) {
+                        Text(
+                            text = stringResource(R.string.transaction_edit_delete),
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
                 FloatingActionButton(
                     onClick = onConfirm,
                     shape = RoundedCornerShape(ConfirmFabCorner),
@@ -168,7 +183,7 @@ fun AddTransactionSheet(
 }
 
 @Composable
-private fun AmountArea(amount: String) {
+internal fun AmountArea(amount: String, currencySymbol: String) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -190,7 +205,7 @@ private fun AmountArea(amount: String) {
                 },
             )
             Text(
-                text = stringResource(R.string.add_transaction_currency),
+                text = currencySymbol,
                 style = MaterialTheme.typography.displayMedium,
                 color = MaterialTheme.colorScheme.onSurface,
             )
@@ -212,7 +227,7 @@ private fun AmountArea(amount: String) {
 }
 
 @Composable
-private fun FormRow(
+internal fun FormRow(
     icon: ImageVector,
     label: String,
     valueText: String,
@@ -256,7 +271,7 @@ private fun FormRow(
 }
 
 @Composable
-private fun ValueChip(text: String) {
+internal fun ValueChip(text: String) {
     Surface(
         shape = RoundedCornerShape(percent = 50),
         color = MaterialTheme.colorScheme.surface,

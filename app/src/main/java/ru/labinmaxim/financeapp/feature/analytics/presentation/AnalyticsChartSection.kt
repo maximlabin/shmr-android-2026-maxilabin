@@ -6,6 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -31,10 +33,13 @@ private val DonutStrokeWidth = 20.dp
 private val ChartSectionTopPadding = 32.dp
 private val ChartSectionBottomPadding = 32.dp
 private val LegendTopPadding = 24.dp
+private val LegendHorizontalPadding = 16.dp
 private val LegendItemSpacing = 16.dp
+private val LegendRowSpacing = 8.dp
 private val LegendDotSize = 12.dp
 private val LegendDotSpacing = 8.dp
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ChartSection(
     totalText: String,
@@ -69,9 +74,16 @@ internal fun ChartSection(
                 )
             }
         }
-        Row(
-            modifier = Modifier.padding(top = LegendTopPadding),
-            horizontalArrangement = Arrangement.spacedBy(LegendItemSpacing),
+        FlowRow(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
+                    start = LegendHorizontalPadding,
+                    top = LegendTopPadding,
+                    end = LegendHorizontalPadding,
+                ),
+            horizontalArrangement = Arrangement.spacedBy(LegendItemSpacing, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(LegendRowSpacing),
         ) {
             categories.forEach { category ->
                 LegendItem(
@@ -125,6 +137,8 @@ private fun LegendItem(name: String, color: Color) {
             text = name,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            softWrap = false,
             modifier = Modifier.padding(start = LegendDotSpacing),
         )
     }

@@ -80,25 +80,26 @@ class AnalyticsViewModel @Inject constructor(
                     selectedAccountId = selectedAccountId,
                     selectedCategoryIds = selectedCategoryIds,
                 )
+                val filters = AnalyticsFilters(
+                    type = selectedType,
+                    period = selectedPeriod,
+                    customPeriodText = customPeriodText,
+                    categoryOptions = result.categoryOptions,
+                    selectedCategoryIds = selectedCategoryIds,
+                    accountOptions = result.accountOptions,
+                    selectedAccountId = selectedAccountId,
+                )
                 _uiState.value = if (result.categories.isEmpty()) {
                     val suggestion = runCatching {
                         repository.findNearestPeriod(selectedType, selectedAccountId)
                     }.getOrNull()
-                    AnalyticsUiState.Empty(suggestion)
+                    AnalyticsUiState.Empty(filters = filters, suggestion = suggestion)
                 } else {
                     AnalyticsUiState.Content(
                         totalText = result.totalText,
                         categories = result.categories,
                         transactions = result.transactions,
-                        filters = AnalyticsFilters(
-                            type = selectedType,
-                            period = selectedPeriod,
-                            customPeriodText = customPeriodText,
-                            categoryOptions = result.categoryOptions,
-                            selectedCategoryIds = selectedCategoryIds,
-                            accountOptions = result.accountOptions,
-                            selectedAccountId = selectedAccountId,
-                        ),
+                        filters = filters,
                     )
                 }
             } catch (e: Exception) {

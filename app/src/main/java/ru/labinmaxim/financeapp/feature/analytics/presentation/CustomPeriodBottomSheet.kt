@@ -49,6 +49,7 @@ import java.util.Calendar
 import java.util.Locale
 import java.util.TimeZone
 import ru.labinmaxim.financeapp.R
+import ru.labinmaxim.financeapp.core.util.CalendarGrid
 
 private val CustomPeriodHorizontalPadding = 24.dp
 private val CustomPeriodTitleFontSize = 20.sp
@@ -72,32 +73,6 @@ private val RU_MONTHS = listOf(
 )
 private val RU_WEEKDAYS = listOf("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс")
 
-private fun utcMillis(year: Int, month0: Int, day: Int): Long {
-    val cal = Calendar.getInstance(TimeZone.getTimeZone("UTC"))
-    cal.clear()
-    cal.set(year, month0, day)
-    return cal.timeInMillis
-}
-
-private fun getDaysInMonth(year: Int, month: Int): Int {
-    val cal = Calendar.getInstance()
-    cal.set(year, month, 1)
-    return cal.getActualMaximum(Calendar.DAY_OF_MONTH)
-}
-
-// Returns 0 for Monday, 6 for Sunday
-private fun firstDayOfWeekMon(year: Int, month: Int): Int {
-    val cal = Calendar.getInstance()
-    cal.set(year, month, 1)
-    return (cal.get(Calendar.DAY_OF_WEEK) + 5) % 7
-}
-
-private fun prevMonth(year: Int, month: Int): Pair<Int, Int> =
-    if (month == 0) year - 1 to 11 else year to month - 1
-
-private fun nextMonth(year: Int, month: Int): Pair<Int, Int> =
-    if (month == 11) year + 1 to 0 else year to month + 1
-
 private fun formatChip(millis: Long?): String {
     if (millis == null) return ""
     val fmt = SimpleDateFormat("d MMM yyyy", Locale.getDefault())
@@ -117,10 +92,11 @@ internal fun CustomPeriodBottomSheet(
     onApply: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var startMillis by remember { mutableStateOf<Long?>(utcMillis(2026, Calendar.JANUARY, 20)) }
-    var endMillis by remember { mutableStateOf<Long?>(utcMillis(2026, Calendar.FEBRUARY, 5)) }
-    var displayYear by remember { mutableIntStateOf(2026) }
-    var displayMonth by remember { mutableIntStateOf(Calendar.JANUARY) }
+    val today = Calendar.getInstance()
+    var startMillis by remember { mutableStateOf<Long?>(null) }
+    var endMillis by remember { mutableStateOf<Long?>(null) }
+    var displayYear by remember { mutableIntStateOf(today.get(Calendar.YEAR)) }
+    var displayMonth by remember { mutableIntStateOf(today.get(Calendar.MONTH)) }
 
     fun onDayClick(millis: Long) {
         when {
@@ -171,17 +147,17 @@ internal fun CustomPeriodBottomSheet(
                 endMillis = endMillis,
                 showNavigation = true,
                 onPrev = {
-                    val (y, m) = prevMonth(displayYear, displayMonth)
+                    val (y, m) = CalendarGrid.prevMonth(displayYear, displayMonth)
                     displayYear = y; displayMonth = m
                 },
                 onNext = {
-                    val (y, m) = nextMonth(displayYear, displayMonth)
+                    val (y, m) = CalendarGrid.nextMonth(displayYear, displayMonth)
                     displayYear = y; displayMonth = m
                 },
                 onDayClick = ::onDayClick,
             )
             // Second month without navigation
-            val (nextYear, nextMon) = nextMonth(displayYear, displayMonth)
+            val (nextYear, nextMon) = CalendarGrid.nextMonth(displayYear, displayMonth)
             CalendarMonth(
                 year = nextYear,
                 month = nextMon,
@@ -281,8 +257,8 @@ private fun CalendarMonth(
         }
         Spacer(modifier = Modifier.height(4.dp))
         // Day grid
-        val firstDow = firstDayOfWeekMon(year, month)
-        val daysInMonth = getDaysInMonth(year, month)
+        val firstDow = CalendarGrid.firstDayOfWeekMon(year, month)
+        val daysInMonth = CalendarGrid.daysInMonth(year, month)
         val totalCells = firstDow + daysInMonth
         val rows = (totalCells + 6) / 7
         for (row in 0 until rows) {
@@ -296,12 +272,13 @@ private fun CalendarMonth(
                     if (day < 1 || day > daysInMonth) {
                         Spacer(modifier = Modifier.weight(1f).height(40.dp))
                     } else {
+                        val dayMillis = CalendarGrid.utcMillis(year, month, day)
                         CalendarDayCell(
                             day = day,
-                            dayMillis = utcMillis(year, month, day),
+                            dayMillis = dayMillis,
                             startMillis = startMillis,
                             endMillis = endMillis,
-                            onClick = { onDayClick(utcMillis(year, month, day)) },
+                            onClick = { onDayClick(dayMillis) },
                             modifier = Modifier.weight(1f),
                         )
                     }

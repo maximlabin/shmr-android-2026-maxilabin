@@ -54,6 +54,10 @@ android {
     }
     kotlinOptions {
         jvmTarget = "11"
+        // Adopt the future Kotlin default (KT-73255): annotations on constructor
+        // `val` params (e.g. Hilt qualifiers like @IoDispatcher, @Immutable) apply
+        // to both the parameter and the property. Silences the migration warning.
+        freeCompilerArgs += "-Xannotation-default-target=param-property"
     }
     buildFeatures {
         compose = true

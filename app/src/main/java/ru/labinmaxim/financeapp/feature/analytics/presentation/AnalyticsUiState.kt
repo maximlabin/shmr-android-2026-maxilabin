@@ -9,7 +9,12 @@ import ru.labinmaxim.financeapp.feature.analytics.domain.model.AnalyticsTransact
 
 sealed interface AnalyticsUiState {
     data object Loading : AnalyticsUiState
-    data class Empty(val suggestion: AnalyticsDateSuggestion? = null) : AnalyticsUiState
+
+    @Immutable
+    data class Empty(
+        val filters: AnalyticsFilters,
+        val suggestion: AnalyticsDateSuggestion? = null,
+    ) : AnalyticsUiState
     data class Error(val message: UiText? = null) : AnalyticsUiState
     @Immutable
     data class Content(

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -32,7 +33,7 @@ import ru.labinmaxim.financeapp.R
 import ru.labinmaxim.financeapp.core.designsystem.component.AppTopBar
 import ru.labinmaxim.financeapp.core.designsystem.component.ErrorDialog
 import ru.labinmaxim.financeapp.feature.analytics.data.mock.AnalyticsMockData
-import ru.labinmaxim.financeapp.feature.analytics.domain.model.AnalyticsDateSuggestion
+import ru.labinmaxim.financeapp.feature.analytics.domain.model.AnalyticsFilters
 import ru.labinmaxim.financeapp.feature.analytics.domain.model.AnalyticsPeriod
 import ru.labinmaxim.financeapp.feature.analytics.domain.model.AnalyticsType
 import ru.labinmaxim.financeapp.ui.theme.FontSize
@@ -81,8 +82,12 @@ private fun AnalyticsScreenContent(
         when (uiState) {
             is AnalyticsUiState.Loading -> AnalyticsLoading()
             is AnalyticsUiState.Empty -> AnalyticsEmpty(
-                suggestion = uiState.suggestion,
-                onSuggestionApply = onCustomPeriodSelected,
+                empty = uiState,
+                onTypeSelected = onTypeSelected,
+                onPeriodSelected = onPeriodSelected,
+                onCustomPeriodSelected = onCustomPeriodSelected,
+                onCategoriesSelected = onCategoriesSelected,
+                onAccountSelected = onAccountSelected,
             )
             is AnalyticsUiState.Error -> ErrorDialog(onRetry = onRetry, message = uiState.message)
             is AnalyticsUiState.Content -> AnalyticsContent(
@@ -106,12 +111,7 @@ private fun AnalyticsContent(
     onCategoriesSelected: (Set<String>) -> Unit,
     onAccountSelected: (String) -> Unit,
 ) {
-    var showTypeSheet by rememberSaveable { mutableStateOf(false) }
-    var showPeriodSheet by rememberSaveable { mutableStateOf(false) }
-    var showCategoriesSheet by rememberSaveable { mutableStateOf(false) }
-    var showAccountSheet by rememberSaveable { mutableStateOf(false) }
     var showChartDetailSheet by rememberSaveable { mutableStateOf(false) }
-    var showCustomPeriodSheet by rememberSaveable { mutableStateOf(false) }
 
     LazyColumn(modifier = Modifier.fillMaxSize()) {
         item {
@@ -122,12 +122,13 @@ private fun AnalyticsContent(
             )
         }
         item {
-            FilterRows(
+            AnalyticsFilterPanel(
                 filters = content.filters,
-                onTypeClick = { showTypeSheet = true },
-                onPeriodClick = { showPeriodSheet = true },
-                onCategoriesClick = { showCategoriesSheet = true },
-                onAccountClick = { showAccountSheet = true },
+                onTypeSelected = onTypeSelected,
+                onPeriodSelected = onPeriodSelected,
+                onCustomPeriodSelected = onCustomPeriodSelected,
+                onCategoriesSelected = onCategoriesSelected,
+                onAccountSelected = onAccountSelected,
             )
         }
         item {
@@ -148,9 +149,47 @@ private fun AnalyticsContent(
         }
     }
 
+    if (showChartDetailSheet) {
+        ChartDetailBottomSheet(
+            totalText = content.totalText,
+            categories = content.categories,
+            onDismiss = { showChartDetailSheet = false },
+        )
+    }
+}
+
+/**
+ * Filter rows plus their bottom sheets. Shared by [AnalyticsContent] and
+ * [AnalyticsEmpty] so the filter panel stays reachable even when the current
+ * filters yield no results (e.g. a category with no transactions). Sheet
+ * visibility is local UI state and lives here, not in the ViewModel.
+ */
+@Composable
+private fun AnalyticsFilterPanel(
+    filters: AnalyticsFilters,
+    onTypeSelected: (AnalyticsType) -> Unit,
+    onPeriodSelected: (AnalyticsPeriod) -> Unit,
+    onCustomPeriodSelected: (String) -> Unit,
+    onCategoriesSelected: (Set<String>) -> Unit,
+    onAccountSelected: (String) -> Unit,
+) {
+    var showTypeSheet by rememberSaveable { mutableStateOf(false) }
+    var showPeriodSheet by rememberSaveable { mutableStateOf(false) }
+    var showCategoriesSheet by rememberSaveable { mutableStateOf(false) }
+    var showAccountSheet by rememberSaveable { mutableStateOf(false) }
+    var showCustomPeriodSheet by rememberSaveable { mutableStateOf(false) }
+
+    FilterRows(
+        filters = filters,
+        onTypeClick = { showTypeSheet = true },
+        onPeriodClick = { showPeriodSheet = true },
+        onCategoriesClick = { showCategoriesSheet = true },
+        onAccountClick = { showAccountSheet = true },
+    )
+
     if (showTypeSheet) {
         TypeFilterBottomSheet(
-            selectedType = content.filters.type,
+            selectedType = filters.type,
             onApply = { type ->
                 onTypeSelected(type)
                 showTypeSheet = false
@@ -161,8 +200,8 @@ private fun AnalyticsContent(
 
     if (showPeriodSheet) {
         PeriodFilterBottomSheet(
-            selectedPeriod = content.filters.period,
-            customPeriodText = content.filters.customPeriodText,
+            selectedPeriod = filters.period,
+            customPeriodText = filters.customPeriodText,
             onSelect = { period ->
                 showPeriodSheet = false
                 if (period == AnalyticsPeriod.CUSTOM) {
@@ -187,8 +226,8 @@ private fun AnalyticsContent(
 
     if (showCategoriesSheet) {
         CategoriesFilterBottomSheet(
-            options = content.filters.categoryOptions,
-            selectedIds = content.filters.selectedCategoryIds,
+            options = filters.categoryOptions,
+            selectedIds = filters.selectedCategoryIds,
             onApply = { ids ->
                 onCategoriesSelected(ids)
                 showCategoriesSheet = false
@@ -199,21 +238,13 @@ private fun AnalyticsContent(
 
     if (showAccountSheet) {
         AccountFilterBottomSheet(
-            options = content.filters.accountOptions,
-            selectedAccountId = content.filters.selectedAccountId,
+            options = filters.accountOptions,
+            selectedAccountId = filters.selectedAccountId,
             onSelect = { accountId ->
                 onAccountSelected(accountId)
                 showAccountSheet = false
             },
             onDismiss = { showAccountSheet = false },
-        )
-    }
-
-    if (showChartDetailSheet) {
-        ChartDetailBottomSheet(
-            totalText = content.totalText,
-            categories = content.categories,
-            onDismiss = { showChartDetailSheet = false },
         )
     }
 }
@@ -230,30 +261,45 @@ private fun AnalyticsLoading() {
 
 @Composable
 private fun AnalyticsEmpty(
-    suggestion: AnalyticsDateSuggestion?,
-    onSuggestionApply: (String) -> Unit,
+    empty: AnalyticsUiState.Empty,
+    onTypeSelected: (AnalyticsType) -> Unit,
+    onPeriodSelected: (AnalyticsPeriod) -> Unit,
+    onCustomPeriodSelected: (String) -> Unit,
+    onCategoriesSelected: (Set<String>) -> Unit,
+    onAccountSelected: (String) -> Unit,
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = EmptyHorizontalPadding),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(EmptyContentSpacing, Alignment.CenterVertically),
-    ) {
-        Text(
-            text = stringResource(R.string.analytics_empty),
-            style = MaterialTheme.typography.bodyLarge,
-            textAlign = TextAlign.Center,
+    Column(modifier = Modifier.fillMaxSize()) {
+        AnalyticsFilterPanel(
+            filters = empty.filters,
+            onTypeSelected = onTypeSelected,
+            onPeriodSelected = onPeriodSelected,
+            onCustomPeriodSelected = onCustomPeriodSelected,
+            onCategoriesSelected = onCategoriesSelected,
+            onAccountSelected = onAccountSelected,
         )
-        if (suggestion != null) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .padding(horizontal = EmptyHorizontalPadding),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(EmptyContentSpacing, Alignment.CenterVertically),
+        ) {
             Text(
-                text = stringResource(R.string.analytics_empty_suggestion),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                text = stringResource(R.string.analytics_empty),
+                style = MaterialTheme.typography.bodyLarge,
                 textAlign = TextAlign.Center,
             )
-            Button(onClick = { onSuggestionApply(suggestion.periodText) }) {
-                Text(text = suggestion.label)
+            if (empty.suggestion != null) {
+                Text(
+                    text = stringResource(R.string.analytics_empty_suggestion),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+                Button(onClick = { onCustomPeriodSelected(empty.suggestion.periodText) }) {
+                    Text(text = empty.suggestion.label)
+                }
             }
         }
     }
@@ -270,6 +316,22 @@ private fun AnalyticsScreenPreview() {
                 filters = AnalyticsMockData.filters,
                 transactions = AnalyticsMockData.transactions,
             ),
+            onBackClick = {},
+            onTypeSelected = {},
+            onPeriodSelected = {},
+            onCustomPeriodSelected = {},
+            onCategoriesSelected = {},
+            onAccountSelected = {},
+        )
+    }
+}
+
+@Preview(showBackground = true, widthDp = 412, heightDp = 892)
+@Composable
+private fun AnalyticsEmptyPreview() {
+    Shmrandroid2026maximlabinTheme {
+        AnalyticsScreenContent(
+            uiState = AnalyticsUiState.Empty(filters = AnalyticsMockData.filters),
             onBackClick = {},
             onTypeSelected = {},
             onPeriodSelected = {},
