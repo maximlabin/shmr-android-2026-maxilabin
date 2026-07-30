@@ -12,6 +12,8 @@ import kotlinx.coroutines.launch
 import ru.labinmaxim.financeapp.core.util.UiText
 import ru.labinmaxim.financeapp.core.util.toErrorText
 import ru.labinmaxim.financeapp.feature.accounts.data.repository.AccountsRepository
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import javax.inject.Inject
 
 @HiltViewModel
@@ -21,6 +23,9 @@ class AccountsViewModel @Inject constructor(
 
     private val refreshError = MutableStateFlow<UiText?>(null)
     private val isRefreshing = MutableStateFlow(true)
+
+    /** Today's date for the period pill — replaces the old hardcoded placeholder. */
+    val periodText: String = LocalDate.now().format(DATE_FORMAT)
 
     val uiState: StateFlow<AccountsUiState> = combine(
         repository.observeAccounts(),
@@ -57,5 +62,6 @@ class AccountsViewModel @Inject constructor(
 
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L
+        private val DATE_FORMAT = DateTimeFormatter.ofPattern("d MMMM")
     }
 }

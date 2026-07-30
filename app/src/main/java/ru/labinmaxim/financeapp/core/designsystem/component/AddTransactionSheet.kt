@@ -42,6 +42,8 @@ import ru.labinmaxim.financeapp.core.designsystem.icon.AppIcons
 import ru.labinmaxim.financeapp.core.designsystem.icon.Account
 import ru.labinmaxim.financeapp.core.designsystem.icon.Card
 import ru.labinmaxim.financeapp.core.designsystem.icon.Time
+import ru.labinmaxim.financeapp.core.util.appendAmountDigit
+import ru.labinmaxim.financeapp.core.util.appendAmountSeparator
 import ru.labinmaxim.financeapp.ui.theme.ChartPurple
 import ru.labinmaxim.financeapp.ui.theme.Shmrandroid2026maximlabinTheme
 
@@ -175,7 +177,8 @@ fun AddTransactionSheet(
             }
             Spacer(modifier = Modifier.height(KeyboardTopSpacing))
             NumericKeyboard(
-                onDigitClick = { onAmountChange(amount + it) },
+                onDigitClick = { onAmountChange(appendAmountDigit(amount, it)) },
+                onDecimalClick = { onAmountChange(appendAmountSeparator(amount)) },
                 onDeleteClick = { onAmountChange(amount.dropLast(1)) },
             )
         }

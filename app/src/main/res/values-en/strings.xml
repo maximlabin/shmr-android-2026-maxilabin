@@ -20,8 +20,6 @@
     <string name="error_retry">Retry</string>
     <string name="error_dismiss">Dismiss</string>
 
-    <string name="mock_period">June 12</string>
-
     <string name="analytics_total_for_period">Total for period</string>
     <string name="analytics_filter_type">Type</string>
     <string name="analytics_filter_period">Period</string>

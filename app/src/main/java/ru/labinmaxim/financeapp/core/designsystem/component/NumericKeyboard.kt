@@ -47,6 +47,8 @@ private val KeyTextStyle = TextStyle(
     fontWeight = FontWeight.Normal,
 )
 
+private const val DECIMAL_SEPARATOR = "."
+
 private val DigitRows = listOf(
     listOf(1, 2, 3),
     listOf(4, 5, 6),
@@ -55,12 +57,13 @@ private val DigitRows = listOf(
 
 /**
  * Shared numeric keypad used across the app's amount-entry flows: three rows of
- * digit keys plus a bottom row of `0` and a backspace, laid out on the Figma
- * `#E6E0E9` surface with white, softly shadowed keys.
+ * digit keys plus a bottom row of a decimal point, `0` and a backspace, laid out
+ * on the Figma `#E6E0E9` surface with white, softly shadowed keys.
  */
 @Composable
 fun NumericKeyboard(
     onDigitClick: (Int) -> Unit,
+    onDecimalClick: () -> Unit,
     onDeleteClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -81,7 +84,13 @@ fun NumericKeyboard(
                 }
             }
             KeyRow {
-                Spacer(modifier = Modifier.weight(1f))
+                KeyCell(onClick = onDecimalClick) {
+                    Text(
+                        text = DECIMAL_SEPARATOR,
+                        style = KeyTextStyle,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
                 DigitKey(digit = 0, onClick = onDigitClick)
                 KeyCell(onClick = onDeleteClick) {
                     Icon(
@@ -141,6 +150,6 @@ private fun RowScope.KeyCell(
 @Composable
 private fun NumericKeyboardPreview() {
     Shmrandroid2026maximlabinTheme {
-        NumericKeyboard(onDigitClick = {}, onDeleteClick = {})
+        NumericKeyboard(onDigitClick = {}, onDecimalClick = {}, onDeleteClick = {})
     }
 }

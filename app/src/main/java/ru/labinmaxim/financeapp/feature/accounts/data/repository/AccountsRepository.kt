@@ -13,6 +13,8 @@ import ru.labinmaxim.financeapp.core.data.local.entity.PendingOperationEntity
 import ru.labinmaxim.financeapp.core.data.local.entity.SyncState
 import ru.labinmaxim.financeapp.di.IoDispatcher
 import ru.labinmaxim.financeapp.core.domain.model.AccountDetails
+import ru.labinmaxim.financeapp.core.network.FinanceApi
+import ru.labinmaxim.financeapp.core.network.retryOn5xx
 import ru.labinmaxim.financeapp.core.sync.RemoteSync
 import ru.labinmaxim.financeapp.core.sync.SyncManager
 import ru.labinmaxim.financeapp.core.util.formatMoney
@@ -46,18 +48,34 @@ class AccountsRepositoryImpl @Inject constructor(
     private val pendingDao: PendingOperationDao,
     private val remoteSync: RemoteSync,
     private val syncManager: SyncManager,
+    private val api: FinanceApi,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) : AccountsRepository {
 
     override fun observeAccounts(): Flow<AccountsData> =
         accountDao.observeAll().map { accounts ->
-            val currency = accounts.firstOrNull()?.currency ?: DEFAULT_CURRENCY
-            val total = accounts.sumOf { it.balance.toBigDecimalOrNull() ?: BigDecimal.ZERO }
             AccountsData(
                 items = accounts.map { it.toDomain() },
-                totalText = formatMoney(total, currency),
+                totalText = formatTotals(accounts),
             )
         }
+
+    /**
+     * Balances in different currencies can't be added into one number, so the total
+     * is summed per currency and the sub-totals are shown side by side (e.g.
+     * "1 000 ₽  50 $"). With a single currency this collapses to one figure.
+     */
+    private fun formatTotals(accounts: List<AccountEntity>): String {
+        if (accounts.isEmpty()) return formatMoney(BigDecimal.ZERO, DEFAULT_CURRENCY)
+        return accounts
+            .groupBy { it.currency }
+            .toSortedMap()
+            .map { (currency, group) ->
+                val sum = group.sumOf { it.balance.toBigDecimalOrNull() ?: BigDecimal.ZERO }
+                formatMoney(sum, currency)
+            }
+            .joinToString("  ")
+    }
 
     override suspend fun refresh() = withContext(ioDispatcher) {
         val today = LocalDate.now()
@@ -127,9 +145,13 @@ class AccountsRepositoryImpl @Inject constructor(
             pendingDao.deleteForTarget(EntityType.ACCOUNT, localId)
             accountDao.deleteByLocalId(localId)
         } else {
-            accountDao.update(existing.copy(syncState = SyncState.DELETED))
-            enqueue(OpType.DELETE, localId)
-            syncManager.requestSync()
+            // Account deletion is server-authoritative: the backend answers 409 when the
+            // account still has transactions. Do it eagerly and let the failure propagate
+            // to the caller (shown in the UI) instead of optimistically hiding the row —
+            // otherwise a rejected delete leaves local and server state out of sync.
+            retryOn5xx { api.deleteAccount(existing.serverId) }
+            pendingDao.deleteForTarget(EntityType.ACCOUNT, localId)
+            accountDao.deleteByLocalId(localId)
         }
     }
 

@@ -21,6 +21,7 @@ fun Throwable.toErrorText(): UiText = when (this) {
 
     is HttpException -> when (code()) {
         401, 403 -> UiText.Res(R.string.error_auth)
+        409 -> UiText.Res(R.string.error_account_has_transactions)
         in 500..599 -> UiText.Res(R.string.error_server)
         else -> rawOrGeneric()
     }

@@ -9,14 +9,20 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import retrofit2.HttpException
+import retrofit2.Response
 import ru.labinmaxim.financeapp.core.data.local.dao.AccountDao
 import ru.labinmaxim.financeapp.core.data.local.dao.PendingOperationDao
 import ru.labinmaxim.financeapp.core.data.local.entity.AccountEntity
 import ru.labinmaxim.financeapp.core.data.local.entity.EntityType
 import ru.labinmaxim.financeapp.core.data.local.entity.OpType
 import ru.labinmaxim.financeapp.core.data.local.entity.SyncState
+import ru.labinmaxim.financeapp.core.network.FinanceApi
 import ru.labinmaxim.financeapp.core.sync.RemoteSync
 import ru.labinmaxim.financeapp.core.sync.SyncManager
 
@@ -27,17 +33,19 @@ class AccountsRepositoryImplTest {
     private val pendingDao = mockk<PendingOperationDao>(relaxed = true)
     private val remoteSync = mockk<RemoteSync>(relaxed = true)
     private val syncManager = mockk<SyncManager>(relaxed = true)
+    private val api = mockk<FinanceApi>(relaxed = true)
 
     private val repository = AccountsRepositoryImpl(
         accountDao = accountDao,
         pendingDao = pendingDao,
         remoteSync = remoteSync,
         syncManager = syncManager,
+        api = api,
         ioDispatcher = UnconfinedTestDispatcher(),
     )
 
     @Test
-    fun `observeAccounts sums balances and formats the total using the first account's currency`() = runTest {
+    fun `observeAccounts sums balances of a single currency into one total`() = runTest {
         val accounts = listOf(
             account(localId = 1, balance = "100.50", currency = "RUB"),
             account(localId = 2, balance = "49.50", currency = "RUB"),
@@ -48,6 +56,20 @@ class AccountsRepositoryImplTest {
 
         assertEquals(2, data.items.size)
         assertEquals("150 ₽", data.totalText)
+    }
+
+    @Test
+    fun `observeAccounts totals each currency separately instead of adding across them`() = runTest {
+        val accounts = listOf(
+            account(localId = 1, balance = "100", currency = "RUB"),
+            account(localId = 2, balance = "50", currency = "USD"),
+        )
+        coEvery { accountDao.observeAll() } returns flowOf(accounts)
+
+        val data = repository.observeAccounts().first()
+
+        // Currencies are summed per code (sorted), never merged into one wrong number.
+        assertEquals("100 ₽  50 $", data.totalText)
     }
 
     @Test
@@ -84,15 +106,31 @@ class AccountsRepositoryImplTest {
     }
 
     @Test
-    fun `deleteAccount already on the server is soft-deleted and queued for sync`() = runTest {
+    fun `deleteAccount already on the server deletes it via the api then drops the local row`() = runTest {
         coEvery { accountDao.getByLocalId(4) } returns account(localId = 4, serverId = 40)
 
         repository.deleteAccount(4)
 
-        coVerify { accountDao.update(match { it.syncState == SyncState.DELETED }) }
+        coVerify { api.deleteAccount(40) }
+        coVerify { accountDao.deleteByLocalId(4) }
+        coVerify(exactly = 0) { accountDao.update(match { it.syncState == SyncState.DELETED }) }
+        coVerify(exactly = 0) { pendingDao.insert(any()) }
+    }
+
+    @Test
+    fun `deleteAccount surfaces a 409 and leaves the account untouched (not hidden)`() = runTest {
+        coEvery { accountDao.getByLocalId(4) } returns account(localId = 4, serverId = 40)
+        val conflict = HttpException(
+            Response.error<Any>(409, "conflict".toResponseBody("text/plain".toMediaType())),
+        )
+        coEvery { api.deleteAccount(40) } throws conflict
+
+        val error = runCatching { repository.deleteAccount(4) }.exceptionOrNull()
+
+        assertTrue(error is HttpException)
+        // The account must not be hidden or removed on a rejected delete.
         coVerify(exactly = 0) { accountDao.deleteByLocalId(any()) }
-        coVerify { pendingDao.insert(match { it.opType == OpType.DELETE && it.targetLocalId == 4L }) }
-        verify { syncManager.requestSync() }
+        coVerify(exactly = 0) { accountDao.update(any()) }
     }
 
     @Test

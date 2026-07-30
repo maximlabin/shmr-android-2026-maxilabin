@@ -31,6 +31,12 @@ object NetworkModule {
     fun provideJson(): Json = Json {
         ignoreUnknownKeys = true
         coerceInputValues = true
+        // Бэкенд shmr-finance отвечает 500, если опциональное поле (например,
+        // TransactionRequestDto.comment или AccountCreateRequestDto.emoji) отсутствует
+        // в теле запроса — ключ обязан присутствовать, даже если значение дефолтное/null.
+        // Без этого kotlinx.serialization не сериализует поля, равные их дефолту, и
+        // CREATE/UPDATE зависают в PENDING (сервер отклоняет тело).
+        encodeDefaults = true
     }
 
     @Provides

@@ -24,6 +24,7 @@ import ru.labinmaxim.financeapp.core.network.dto.CategoryDto
 import ru.labinmaxim.financeapp.core.network.dto.TransactionRequestDto
 import ru.labinmaxim.financeapp.core.network.dto.TransactionResponseDto
 import java.io.IOException
+import java.math.BigDecimal
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -50,9 +51,11 @@ class RemoteSync @Inject constructor(
     suspend fun pullAll(startDate: String, endDate: String) = withContext(ioDispatcher) {
         val accounts = retryOn5xx { api.getAccounts() }
         // Drop synced accounts the server no longer reports (deleted elsewhere),
-        // then refresh the rest.
+        // then refresh the rest — re-applying un-synced local balance deltas so the
+        // optimistic balance survives the pull (see [pendingBalanceDeltasByAccount]).
         pruneSyncedAccounts(keepServerIds = accounts.map { it.id }.toSet())
-        accounts.forEach { upsertAccount(it) }
+        val pendingDeltas = pendingBalanceDeltasByAccount()
+        accounts.forEach { upsertAccount(it, pendingDeltas[it.id] ?: BigDecimal.ZERO) }
 
         val categories = retryOn5xx { api.getCategories() }
         categoryDao.upsertAll(categories.map { it.toEntity() })
@@ -114,8 +117,10 @@ class RemoteSync @Inject constructor(
                     // let the worker retry instead of silently losing the mutation.
                     return@withContext false
                 }
-                // Unrecoverable client rejection: drop the poison op to avoid a loop.
+                // Unrecoverable client rejection (e.g. 400/422): drop the poison op AND
+                // reconcile the orphaned row, otherwise the entity stays PENDING forever.
                 pendingDao.deleteByLocalId(op.localId)
+                reconcileRejected(op)
             }
         }
         true
@@ -125,13 +130,40 @@ class RemoteSync @Inject constructor(
     private fun isRetryable(code: Int): Boolean =
         code == 401 || code == 408 || code == 429 || code in 500..599
 
+    /**
+     * After a mutation is permanently rejected by the server (poison op dropped), leaves the
+     * local row in a consistent, non-stuck state instead of a forever-PENDING orphan:
+     * - a rejected CREATE never reached the server → remove the local row;
+     * - a rejected UPDATE/DELETE → mark the row SYNCED so it stops being PENDING; the next
+     *   pull reconciles it with the server's truth.
+     */
+    private suspend fun reconcileRejected(op: PendingOperationEntity) {
+        when (op.entityType) {
+            EntityType.TRANSACTION -> when (op.opType) {
+                OpType.CREATE -> transactionDao.deleteByLocalId(op.targetLocalId)
+                OpType.UPDATE, OpType.DELETE ->
+                    transactionDao.getByLocalId(op.targetLocalId)?.let {
+                        transactionDao.update(it.copy(syncState = SyncState.SYNCED))
+                    }
+            }
+
+            EntityType.ACCOUNT -> when (op.opType) {
+                OpType.CREATE -> accountDao.deleteByLocalId(op.targetLocalId)
+                OpType.UPDATE, OpType.DELETE ->
+                    accountDao.getByLocalId(op.targetLocalId)?.let {
+                        accountDao.update(it.copy(syncState = SyncState.SYNCED))
+                    }
+            }
+        }
+    }
+
     /** @return true if the op was fully handled and can be removed from the queue. */
     private suspend fun drainTransaction(op: PendingOperationEntity): Boolean {
         val entity = transactionDao.getByLocalId(op.targetLocalId) ?: return true
         return when (op.opType) {
             OpType.CREATE -> {
                 val accountServerId = resolveAccountServerId(entity) ?: return false
-                val dto = api.createTransaction(entity.toRequest(accountServerId))
+                val dto = retryOn5xx { api.createTransaction(entity.toRequest(accountServerId)) }
                 transactionDao.update(
                     entity.copy(serverId = dto.id, accountId = accountServerId, syncState = SyncState.SYNCED),
                 )
@@ -142,13 +174,13 @@ class RemoteSync @Inject constructor(
                 // The row's own CREATE has not been pushed yet: keep this op for later.
                 if (entity.serverId == null) return false
                 val accountServerId = resolveAccountServerId(entity) ?: return false
-                api.updateTransaction(entity.serverId, entity.toRequest(accountServerId))
+                retryOn5xx { api.updateTransaction(entity.serverId, entity.toRequest(accountServerId)) }
                 transactionDao.update(entity.copy(accountId = accountServerId, syncState = SyncState.SYNCED))
                 true
             }
 
             OpType.DELETE -> {
-                entity.serverId?.let { api.deleteTransaction(it) }
+                entity.serverId?.let { id -> retryOn5xx { api.deleteTransaction(id) } }
                 transactionDao.deleteByLocalId(entity.localId)
                 true
             }
@@ -173,14 +205,16 @@ class RemoteSync @Inject constructor(
         val entity = accountDao.getByLocalId(op.targetLocalId) ?: return true
         return when (op.opType) {
             OpType.CREATE -> {
-                val dto = api.createAccount(
-                    AccountCreateRequestDto(
-                        name = entity.name,
-                        emoji = entity.emoji,
-                        balance = entity.balance,
-                        currency = entity.currency,
-                    ),
-                )
+                val dto = retryOn5xx {
+                    api.createAccount(
+                        AccountCreateRequestDto(
+                            name = entity.name,
+                            emoji = entity.emoji,
+                            balance = entity.balance,
+                            currency = entity.currency,
+                        ),
+                    )
+                }
                 accountDao.update(entity.copy(serverId = dto.id, syncState = SyncState.SYNCED))
                 true
             }
@@ -188,44 +222,81 @@ class RemoteSync @Inject constructor(
             OpType.UPDATE -> {
                 // Not yet created on the server: keep this op until the CREATE lands.
                 if (entity.serverId == null) return false
-                api.updateAccount(
-                    entity.serverId,
-                    AccountUpdateRequestDto(
-                        name = entity.name,
-                        emoji = entity.emoji,
-                        balance = entity.balance,
-                        currency = entity.currency,
-                    ),
-                )
+                retryOn5xx {
+                    api.updateAccount(
+                        entity.serverId,
+                        AccountUpdateRequestDto(
+                            name = entity.name,
+                            emoji = entity.emoji,
+                            balance = entity.balance,
+                            currency = entity.currency,
+                        ),
+                    )
+                }
                 accountDao.update(entity.copy(syncState = SyncState.SYNCED))
                 true
             }
 
             OpType.DELETE -> {
-                entity.serverId?.let { api.deleteAccount(it) }
+                entity.serverId?.let { id -> retryOn5xx { api.deleteAccount(id) } }
                 accountDao.deleteByLocalId(entity.localId)
                 true
             }
         }
     }
 
-    private suspend fun upsertAccount(dto: AccountDto) {
+    private suspend fun upsertAccount(dto: AccountDto, pendingDelta: BigDecimal = BigDecimal.ZERO) {
         val existing = accountDao.getByServerId(dto.id)
         // Never clobber a row with un-pushed local changes: the queued op is the
         // source of truth until it drains, otherwise an offline edit/delete is lost.
         if (existing != null && existing.syncState != SyncState.SYNCED) return
+        // Server balance + still-un-synced local deltas, so an optimistic offline
+        // add/delete isn't reverted by the pull before its transaction reaches the server.
+        val balance = if (pendingDelta.signum() == 0) {
+            dto.balance
+        } else {
+            ((dto.balance.toBigDecimalOrNull() ?: BigDecimal.ZERO) + pendingDelta).toPlainString()
+        }
         val entity = AccountEntity(
             localId = existing?.localId ?: 0,
             serverId = dto.id,
             name = dto.name,
             emoji = dto.emoji,
-            balance = dto.balance,
+            balance = balance,
             currency = dto.currency,
             createdAt = dto.createdAt,
             updatedAt = dto.updatedAt,
             syncState = SyncState.SYNCED,
         )
         if (existing == null) accountDao.insert(entity) else accountDao.update(entity)
+    }
+
+    /**
+     * Net balance effect of still-un-synced transactions, keyed by account server id.
+     * Only the cleanly-computable cases are included:
+     * - a PENDING create (no serverId) → the server balance doesn't know it yet, so add it;
+     * - a PENDING delete (DELETED, has serverId) → the server balance still counts it, so subtract it.
+     * A PENDING update is skipped: reconstructing (new − old) would need the old amount, which the
+     * row no longer holds; it self-heals once the update drains and the next pull reflects it.
+     */
+    private suspend fun pendingBalanceDeltasByAccount(): Map<Int, BigDecimal> {
+        val pending = transactionDao.getPending()
+        if (pending.isEmpty()) return emptyMap()
+        val incomeByCategory = categoryDao.getAll().associate { it.id to it.isIncome }
+        val deltas = mutableMapOf<Int, BigDecimal>()
+        for (tx in pending) {
+            val magnitude = tx.amount.toBigDecimalOrNull() ?: continue
+            val signed = if (incomeByCategory[tx.categoryId] == true) magnitude else magnitude.negate()
+            val contribution = when {
+                tx.syncState == SyncState.DELETED && tx.serverId != null -> signed.negate()
+                tx.syncState == SyncState.PENDING && tx.serverId == null -> signed
+                else -> BigDecimal.ZERO
+            }
+            if (contribution.signum() != 0) {
+                deltas[tx.accountId] = (deltas[tx.accountId] ?: BigDecimal.ZERO) + contribution
+            }
+        }
+        return deltas
     }
 
     private suspend fun upsertTransaction(dto: TransactionResponseDto) {

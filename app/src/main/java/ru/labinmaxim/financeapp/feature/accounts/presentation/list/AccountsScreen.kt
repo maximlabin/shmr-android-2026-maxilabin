@@ -33,6 +33,7 @@ fun AccountsScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     AccountsScreenContent(
         uiState = uiState,
+        periodText = viewModel.periodText,
         onSettingsClick = onSettingsClick,
         onAnalyticsClick = onAnalyticsClick,
         onItemClick = onItemClick,
@@ -43,6 +44,7 @@ fun AccountsScreen(
 @Composable
 private fun AccountsScreenContent(
     uiState: AccountsUiState,
+    periodText: String,
     onSettingsClick: () -> Unit,
     onAnalyticsClick: () -> Unit = {},
     onItemClick: (Long) -> Unit = {},
@@ -52,7 +54,7 @@ private fun AccountsScreenContent(
         .fillMaxSize()
     ) {
         PeriodFilterBar(
-            periodText = stringResource(R.string.mock_period),
+            periodText = periodText,
             onSettingsClick = onSettingsClick,
             onAnalyticsClick = onAnalyticsClick,
         )
@@ -110,6 +112,7 @@ private fun AccountsScreenContentPreview() {
                 items = AccountsMockData.items,
                 totalText = "925 000 ₽",
             ),
+            periodText = "12 июня",
             onSettingsClick = {},
         )
     }
@@ -119,6 +122,10 @@ private fun AccountsScreenContentPreview() {
 @Composable
 private fun AccountsScreenEmptyPreview() {
     Shmrandroid2026maximlabinTheme {
-        AccountsScreenContent(uiState = AccountsUiState.Empty, onSettingsClick = {})
+        AccountsScreenContent(
+            uiState = AccountsUiState.Empty,
+            periodText = "12 июня",
+            onSettingsClick = {},
+        )
     }
 }

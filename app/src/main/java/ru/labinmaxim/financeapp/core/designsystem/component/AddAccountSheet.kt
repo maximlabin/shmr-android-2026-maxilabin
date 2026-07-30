@@ -33,6 +33,8 @@ import ru.labinmaxim.financeapp.R
 import ru.labinmaxim.financeapp.core.designsystem.icon.AppIcons
 import ru.labinmaxim.financeapp.core.designsystem.icon.Account
 import ru.labinmaxim.financeapp.core.designsystem.icon.Card
+import ru.labinmaxim.financeapp.core.util.appendAmountDigit
+import ru.labinmaxim.financeapp.core.util.appendAmountSeparator
 import ru.labinmaxim.financeapp.ui.theme.Shmrandroid2026maximlabinTheme
 
 private val SheetCornerRadius = 24.dp
@@ -138,7 +140,8 @@ fun AddAccountSheet(
             NumericKeyboard(
                 // Keep the balance clean: replace the lone "0" on first digit and
                 // fall back to "0" once everything is deleted (no empty amount).
-                onDigitClick = { onBalanceChange(if (balance == "0") it.toString() else balance + it) },
+                onDigitClick = { onBalanceChange(appendAmountDigit(balance, it)) },
+                onDecimalClick = { onBalanceChange(appendAmountSeparator(balance)) },
                 onDeleteClick = { onBalanceChange(balance.dropLast(1).ifEmpty { "0" }) },
             )
         }

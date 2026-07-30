@@ -45,6 +45,7 @@ import ru.labinmaxim.financeapp.R
 import ru.labinmaxim.financeapp.core.designsystem.component.AddAccountSheet
 import ru.labinmaxim.financeapp.core.designsystem.component.ErrorDialog
 import ru.labinmaxim.financeapp.core.util.currencySymbol
+import ru.labinmaxim.financeapp.core.util.sanitizeEmojiInput
 
 private val Currencies = listOf("RUB", "USD", "EUR")
 
@@ -152,6 +153,7 @@ private fun AccountEditSheet(
         TextInputDialog(
             title = stringResource(R.string.account_edit_emoji),
             initialValue = content.emoji,
+            emojiOnly = true,
             onConfirm = {
                 onEmojiChange(it)
                 showEmojiDialog = false
@@ -178,6 +180,7 @@ private fun TextInputDialog(
     initialValue: String,
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit,
+    emojiOnly: Boolean = false,
 ) {
     var text by rememberSaveable { mutableStateOf(initialValue) }
     AlertDialog(
@@ -186,7 +189,8 @@ private fun TextInputDialog(
         text = {
             OutlinedTextField(
                 value = text,
-                onValueChange = { text = it },
+                // The icon field accepts a single emoji only; free text is rejected.
+                onValueChange = { text = if (emojiOnly) sanitizeEmojiInput(it) else it },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )

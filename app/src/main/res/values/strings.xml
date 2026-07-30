@@ -19,11 +19,10 @@
     <string name="error_timeout">Превышено время ожидания. Попробуйте ещё раз</string>
     <string name="error_auth">Ошибка авторизации</string>
     <string name="error_server">Ошибка сервера. Попробуйте позже</string>
+    <string name="error_account_has_transactions">Нельзя удалить счёт, пока по нему есть операции</string>
     <string name="error_title">Ошибка</string>
     <string name="error_retry">Повторить</string>
     <string name="error_dismiss">Закрыть</string>
-
-    <string name="mock_period">12 июня</string>
 
     <string name="analytics_total_for_period">Всего за период</string>
     <string name="analytics_filter_type">Тип</string>

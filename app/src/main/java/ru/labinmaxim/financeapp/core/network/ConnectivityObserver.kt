@@ -11,7 +11,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.onStart
 
 /** Observes whether the device currently has usable internet connectivity. */
 interface ConnectivityObserver {
@@ -45,8 +44,7 @@ class ConnectivityObserverImpl(
      * surfaces the banner.
      */
     @OptIn(FlowPreview::class)
-    override val isOnline: Flow<Boolean> = callbackFlowOnline()
-        .onStart { emit(currentlyOnline()) }
+    override val isOnline: Flow<Boolean> = networkStateFlow()
         .distinctUntilChanged()
         .debounce { online -> if (online) 0L else OFFLINE_DEBOUNCE_MS }
         .distinctUntilChanged()
@@ -57,24 +55,41 @@ class ConnectivityObserverImpl(
         return caps.indicatesOnline()
     }
 
-    private fun callbackFlowOnline(): Flow<Boolean> = callbackFlow {
+    /**
+     * Tracks the set of usable networks and emits `true` while it's non-empty. We
+     * keep the set explicitly instead of re-reading [currentlyOnline] inside
+     * [ConnectivityManager.NetworkCallback.onLost]: right when a network drops,
+     * `activeNetwork` may still point at the dying network and report INTERNET, so
+     * re-reading it would miss the offline transition and the banner would never show.
+     */
+    private fun networkStateFlow(): Flow<Boolean> = callbackFlow {
+        val onlineNetworks = mutableSetOf<Network>()
+        fun emitState() {
+            trySend(onlineNetworks.isNotEmpty())
+        }
+
         val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
-                trySend(true)
+                onlineNetworks += network
+                emitState()
             }
 
             override fun onLost(network: Network) {
-                trySend(currentlyOnline())
+                onlineNetworks -= network
+                emitState()
             }
 
             override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
-                trySend(caps.indicatesOnline())
+                if (caps.indicatesOnline()) onlineNetworks += network else onlineNetworks -= network
+                emitState()
             }
         }
         val request = NetworkRequest.Builder()
             .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
             .build()
         connectivityManager.registerNetworkCallback(request, callback)
+        // Seed the initial state (e.g. launched already offline → emit false).
+        trySend(currentlyOnline())
         awaitClose { connectivityManager.unregisterNetworkCallback(callback) }
     }
 

@@ -19,6 +19,10 @@ interface TransactionDao {
     @Query("SELECT * FROM transactions WHERE localId = :localId LIMIT 1")
     suspend fun getByLocalId(localId: Long): TransactionEntity?
 
+    /** All rows with un-pushed local changes (create/update/delete), incl. DELETED. */
+    @Query("SELECT * FROM transactions WHERE syncState != 'SYNCED'")
+    suspend fun getPending(): List<TransactionEntity>
+
     @Query("SELECT * FROM transactions WHERE serverId = :serverId LIMIT 1")
     suspend fun getByServerId(serverId: Int): TransactionEntity?
 

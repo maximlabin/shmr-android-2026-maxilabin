@@ -48,7 +48,7 @@ Single-module Android app (`ru.labinmaxim.financeapp`) using MVVM + unidirection
 
 **Features implemented:** Expenses list, Income list, Accounts list, Settings (stub). Expenses/Income/Accounts load real data from the SHMR Finance API (`https://shmr-finance.ru/api/v1`, spec at `https://shmr-finance.ru/swagger`). The `di/` package is an empty stub for future DI.
 
-**Networking:** Retrofit 3 + OkHttp 5 + kotlinx-serialization. Bearer token is read from `API_TOKEN` in `local.properties` (not committed) and exposed via `BuildConfig.API_TOKEN`; without it the API returns 401 and screens show the Error state. `RetryInterceptor` retries 5xx responses up to 3 times with a 2s delay. Expenses/Income repositories use the first account from `GET /accounts` and load transactions for the current month.
+**Networking:** Retrofit 3 + OkHttp 5 + kotlinx-serialization. Bearer token is read from `API_TOKEN` in `local.properties` (not committed) and exposed via `BuildConfig.API_TOKEN`; without it the API returns 401 and screens show the Error state. Read/pull calls are wrapped in the coroutine helper `retryOn5xx { … }` (`core/network/RetryOn5xx.kt`), which re-requests up to 3 times with a 2s `delay` on 5xx — non-blocking and cancellation-aware (no `Thread.sleep` interceptor). Expenses/Income repositories load transactions for a user-chosen date range (defaulting to the current month) via `PeriodFilterBar` → `DateRangeBottomSheet`.
 
 ## Key Libraries
 
