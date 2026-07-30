@@ -283,6 +283,56 @@ class RemoteSyncTest {
     }
 
     @Test
+    fun `pullAll leaves a locally PENDING account untouched instead of overwriting its offline edit`() = runTest {
+        val serverDto = AccountDto(
+            id = 1,
+            userId = 1,
+            name = "Server name",
+            balance = "999",
+            currency = "RUB",
+            createdAt = "now",
+            updatedAt = "later",
+        )
+        coEvery { api.getAccounts() } returns listOf(serverDto)
+        coEvery { api.getCategories() } returns emptyList()
+        coEvery { api.getTransactionsForPeriod(any(), any(), any()) } returns emptyList()
+        coEvery { accountDao.getSynced() } returns emptyList()
+        coEvery { accountDao.getByServerId(1) } returns
+            accountEntity(localId = 9, serverId = 1).copy(syncState = SyncState.PENDING)
+
+        sync.pullAll("2026-07-01", "2026-07-31")
+
+        // Un-pushed local edit must survive the pull.
+        coVerify(exactly = 0) { accountDao.update(any()) }
+        coVerify(exactly = 0) { accountDao.insert(any()) }
+    }
+
+    @Test
+    fun `pullAll deletes a synced transaction the server no longer returns for the range`() = runTest {
+        coEvery { api.getAccounts() } returns listOf(
+            AccountDto(
+                id = 1,
+                userId = 1,
+                name = "Main",
+                balance = "0",
+                currency = "RUB",
+                createdAt = "now",
+                updatedAt = "now",
+            ),
+        )
+        coEvery { api.getCategories() } returns emptyList()
+        coEvery { accountDao.getSynced() } returns emptyList()
+        coEvery { accountDao.getByServerId(1) } returns null
+        coEvery { api.getTransactionsForPeriod(1, "2026-07-01", "2026-07-31") } returns emptyList()
+        coEvery { transactionDao.getSyncedInRange("2026-07-01", "2026-07-31") } returns
+            listOf(transactionEntity(localId = 5, serverId = 77))
+
+        sync.pullAll("2026-07-01", "2026-07-31")
+
+        coVerify { transactionDao.deleteByLocalId(5) }
+    }
+
+    @Test
     fun `pullAll updates an account already cached locally instead of inserting a duplicate`() = runTest {
         val accountDto = AccountDto(
             id = 1,

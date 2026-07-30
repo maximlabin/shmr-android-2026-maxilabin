@@ -49,15 +49,43 @@ class RemoteSync @Inject constructor(
      */
     suspend fun pullAll(startDate: String, endDate: String) = withContext(ioDispatcher) {
         val accounts = retryOn5xx { api.getAccounts() }
+        // Drop synced accounts the server no longer reports (deleted elsewhere),
+        // then refresh the rest.
+        pruneSyncedAccounts(keepServerIds = accounts.map { it.id }.toSet())
         accounts.forEach { upsertAccount(it) }
 
         val categories = retryOn5xx { api.getCategories() }
         categoryDao.upsertAll(categories.map { it.toEntity() })
 
-        accounts.forEach { account ->
+        // Collect the whole range first: if a per-account request fails we throw
+        // before pruning, so a network hiccup never wipes the cached transactions.
+        val transactions = accounts.flatMap { account ->
             retryOn5xx { api.getTransactionsForPeriod(account.id, startDate, endDate) }
-                .forEach { upsertTransaction(it) }
         }
+        pruneSyncedTransactions(startDate, endDate, keepServerIds = transactions.map { it.id }.toSet())
+        transactions.forEach { upsertTransaction(it) }
+    }
+
+    /**
+     * Removes locally-cached SYNCED accounts the server no longer returns. Rows with
+     * un-pushed local changes (PENDING/DELETED) are left untouched — their queued op
+     * owns them until it drains.
+     */
+    private suspend fun pruneSyncedAccounts(keepServerIds: Set<Int>) {
+        accountDao.getSynced()
+            .filter { it.serverId != null && it.serverId !in keepServerIds }
+            .forEach { accountDao.deleteByLocalId(it.localId) }
+    }
+
+    /**
+     * Removes locally-cached SYNCED transactions in [startDate]..[endDate] that the
+     * server no longer returns for that range. PENDING/DELETED rows are left for
+     * their queued op.
+     */
+    private suspend fun pruneSyncedTransactions(startDate: String, endDate: String, keepServerIds: Set<Int>) {
+        transactionDao.getSyncedInRange(startDate, endDate)
+            .filter { it.serverId != null && it.serverId !in keepServerIds }
+            .forEach { transactionDao.deleteByLocalId(it.localId) }
     }
 
     /**
@@ -183,6 +211,9 @@ class RemoteSync @Inject constructor(
 
     private suspend fun upsertAccount(dto: AccountDto) {
         val existing = accountDao.getByServerId(dto.id)
+        // Never clobber a row with un-pushed local changes: the queued op is the
+        // source of truth until it drains, otherwise an offline edit/delete is lost.
+        if (existing != null && existing.syncState != SyncState.SYNCED) return
         val entity = AccountEntity(
             localId = existing?.localId ?: 0,
             serverId = dto.id,
@@ -199,6 +230,9 @@ class RemoteSync @Inject constructor(
 
     private suspend fun upsertTransaction(dto: TransactionResponseDto) {
         val existing = transactionDao.getByServerId(dto.id)
+        // Never clobber a row with un-pushed local changes (offline edit/delete):
+        // the queued op owns it until it drains.
+        if (existing != null && existing.syncState != SyncState.SYNCED) return
         val entity = TransactionEntity(
             localId = existing?.localId ?: 0,
             serverId = dto.id,

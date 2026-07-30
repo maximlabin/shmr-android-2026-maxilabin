@@ -13,6 +13,8 @@ import ru.labinmaxim.financeapp.core.data.local.dao.AccountDao
 import ru.labinmaxim.financeapp.core.data.local.dao.CategoryDao
 import ru.labinmaxim.financeapp.core.data.local.dao.PendingOperationDao
 import ru.labinmaxim.financeapp.core.data.local.dao.TransactionDao
+import ru.labinmaxim.financeapp.core.data.local.entity.AccountEntity
+import ru.labinmaxim.financeapp.core.data.local.entity.CategoryEntity
 import ru.labinmaxim.financeapp.core.data.local.entity.EntityType
 import ru.labinmaxim.financeapp.core.data.local.entity.OpType
 import ru.labinmaxim.financeapp.core.data.local.entity.SyncState
@@ -130,6 +132,97 @@ class TransactionsRepositoryImplTest {
     }
 
     @Test
+    fun `createTransaction decrements the account balance for an expense`() = runTest {
+        coEvery { transactionDao.insert(any()) } returns 1L
+        coEvery { categoryDao.getAll() } returns listOf(category(id = 2, isIncome = false))
+        coEvery { accountDao.getByLocalId(1) } returns account(localId = 1, balance = "100")
+
+        repository.createTransaction(
+            accountId = 1,
+            accountLocalId = 1,
+            categoryId = 2,
+            amount = "30",
+            transactionDate = "2026-07-01T00:00:00Z",
+            comment = null,
+        )
+
+        coVerify { accountDao.update(match { it.localId == 1L && it.balance == "70" }) }
+    }
+
+    @Test
+    fun `createTransaction increments the account balance for an income`() = runTest {
+        coEvery { transactionDao.insert(any()) } returns 1L
+        coEvery { categoryDao.getAll() } returns listOf(category(id = 4, isIncome = true))
+        coEvery { accountDao.getByLocalId(1) } returns account(localId = 1, balance = "100")
+
+        repository.createTransaction(
+            accountId = 1,
+            accountLocalId = 1,
+            categoryId = 4,
+            amount = "50",
+            transactionDate = "2026-07-01T00:00:00Z",
+            comment = null,
+        )
+
+        coVerify { accountDao.update(match { it.balance == "150" }) }
+    }
+
+    @Test
+    fun `updateTransaction reverses the old amount and applies the new one on the balance`() = runTest {
+        val existing = transaction(
+            localId = 5,
+            serverId = 10,
+            syncState = SyncState.SYNCED,
+            accountLocalId = 1,
+            amount = "10",
+            categoryId = 1,
+        )
+        coEvery { transactionDao.getByLocalId(5) } returns existing
+        coEvery { categoryDao.getAll() } returns listOf(
+            category(id = 1, isIncome = false),
+            category(id = 3, isIncome = false),
+        )
+        // Two sequential reads: reverse sees 100 (→110), apply sees the persisted 110 (→-90).
+        coEvery { accountDao.getByLocalId(1) } returnsMany listOf(
+            account(localId = 1, balance = "100"),
+            account(localId = 1, balance = "110"),
+        )
+
+        repository.updateTransaction(
+            localId = 5,
+            accountId = 1,
+            accountLocalId = 1,
+            categoryId = 3,
+            amount = "200",
+            transactionDate = "2026-07-02T00:00:00Z",
+            comment = null,
+        )
+
+        coVerify { accountDao.update(match { it.balance == "110" }) } // after reversing the old expense of 10
+        coVerify { accountDao.update(match { it.balance == "-90" }) } // after applying the new expense of 200
+    }
+
+    @Test
+    fun `deleteTransaction reverses the transaction effect on the balance`() = runTest {
+        val existing = transaction(
+            localId = 8,
+            serverId = 20,
+            syncState = SyncState.SYNCED,
+            accountLocalId = 1,
+            amount = "40",
+            categoryId = 1,
+        )
+        coEvery { transactionDao.getByLocalId(8) } returns existing
+        coEvery { categoryDao.getAll() } returns listOf(category(id = 1, isIncome = false))
+        coEvery { accountDao.getByLocalId(1) } returns account(localId = 1, balance = "100")
+
+        repository.deleteTransaction(8)
+
+        // Reversing an expense of 40 adds it back: 100 + 40 = 140.
+        coVerify { accountDao.update(match { it.balance == "140" }) }
+    }
+
+    @Test
     fun `getTransaction resolves the category and account for the given local row`() = runTest {
         val entity = transaction(localId = 1, serverId = null, syncState = SyncState.PENDING)
         coEvery { transactionDao.getByLocalId(1) } returns entity
@@ -141,16 +234,38 @@ class TransactionsRepositoryImplTest {
         assertNull(details?.categoryName?.ifEmpty { null })
     }
 
-    private fun transaction(localId: Long, serverId: Int?, syncState: SyncState) = TransactionEntity(
+    private fun transaction(
+        localId: Long,
+        serverId: Int?,
+        syncState: SyncState,
+        accountLocalId: Long? = null,
+        amount: String = "10",
+        categoryId: Int = 1,
+    ) = TransactionEntity(
         localId = localId,
         serverId = serverId,
+        accountLocalId = accountLocalId,
         accountId = 1,
-        categoryId = 1,
-        amount = "10",
+        categoryId = categoryId,
+        amount = amount,
         transactionDate = "2026-07-01T00:00:00Z",
         comment = null,
         createdAt = "now",
         updatedAt = "now",
         syncState = syncState,
     )
+
+    private fun account(localId: Long, balance: String, serverId: Int? = 1) = AccountEntity(
+        localId = localId,
+        serverId = serverId,
+        name = "Main",
+        emoji = "💵",
+        balance = balance,
+        currency = "RUB",
+        createdAt = "now",
+        updatedAt = "now",
+    )
+
+    private fun category(id: Int, isIncome: Boolean) =
+        CategoryEntity(id = id, name = "C", emoji = "🍔", isIncome = isIncome)
 }

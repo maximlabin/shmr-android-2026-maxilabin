@@ -14,6 +14,7 @@ import ru.labinmaxim.financeapp.core.data.local.entity.TransactionEntity
 import ru.labinmaxim.financeapp.di.IoDispatcher
 import ru.labinmaxim.financeapp.core.domain.model.TransactionDetails
 import ru.labinmaxim.financeapp.core.sync.SyncManager
+import java.math.BigDecimal
 import java.time.Instant
 import javax.inject.Inject
 
@@ -102,6 +103,7 @@ class TransactionsRepositoryImpl @Inject constructor(
             ),
         )
         enqueue(OpType.CREATE, localId)
+        adjustBalance(accountLocalId, accountId, signedAmount(amount, isIncomeCategory(categoryId)))
         syncManager.requestSync()
     }
 
@@ -115,6 +117,14 @@ class TransactionsRepositoryImpl @Inject constructor(
         comment: String?,
     ) = withContext(ioDispatcher) {
         val existing = transactionDao.getByLocalId(localId) ?: return@withContext
+        // Offline-optimistic balance: undo the previous effect, apply the new one
+        // (account and/or income-vs-expense may have changed).
+        adjustBalance(
+            existing.accountLocalId,
+            existing.accountId,
+            signedAmount(existing.amount, isIncomeCategory(existing.categoryId)).negate(),
+        )
+        adjustBalance(accountLocalId, accountId, signedAmount(amount, isIncomeCategory(categoryId)))
         transactionDao.update(
             existing.copy(
                 accountLocalId = accountLocalId,
@@ -133,6 +143,12 @@ class TransactionsRepositoryImpl @Inject constructor(
 
     override suspend fun deleteTransaction(localId: Long) = withContext(ioDispatcher) {
         val existing = transactionDao.getByLocalId(localId) ?: return@withContext
+        // Offline-optimistic balance: undo this transaction's effect.
+        adjustBalance(
+            existing.accountLocalId,
+            existing.accountId,
+            signedAmount(existing.amount, isIncomeCategory(existing.categoryId)).negate(),
+        )
         if (existing.serverId == null) {
             pendingDao.deleteForTarget(EntityType.TRANSACTION, localId)
             transactionDao.deleteByLocalId(localId)
@@ -141,6 +157,29 @@ class TransactionsRepositoryImpl @Inject constructor(
             enqueue(OpType.DELETE, localId)
             syncManager.requestSync()
         }
+    }
+
+    private suspend fun isIncomeCategory(categoryId: Int): Boolean =
+        categoryDao.getAll().firstOrNull { it.id == categoryId }?.isIncome ?: false
+
+    /** Positive for income, negative for expense; a malformed amount contributes zero. */
+    private fun signedAmount(amount: String, isIncome: Boolean): BigDecimal {
+        val magnitude = amount.toBigDecimalOrNull() ?: BigDecimal.ZERO
+        return if (isIncome) magnitude else magnitude.negate()
+    }
+
+    /**
+     * Optimistically applies [delta] to the owning account's cached balance so the UI
+     * stays consistent offline. It stays a local cache value (the row's [SyncState] is
+     * left as-is) — the next successful pull reconciles it with the server.
+     */
+    private suspend fun adjustBalance(accountLocalId: Long?, accountId: Int, delta: BigDecimal) {
+        if (delta.signum() == 0) return
+        val account = accountLocalId?.let { accountDao.getByLocalId(it) }
+            ?: accountDao.getByServerId(accountId)
+            ?: return
+        val newBalance = (account.balance.toBigDecimalOrNull() ?: BigDecimal.ZERO) + delta
+        accountDao.update(account.copy(balance = newBalance.toPlainString()))
     }
 
     private suspend fun enqueue(opType: OpType, targetLocalId: Long) {

@@ -22,6 +22,10 @@ interface AccountDao {
     @Query("SELECT * FROM accounts WHERE serverId = :serverId LIMIT 1")
     suspend fun getByServerId(serverId: Int): AccountEntity?
 
+    /** All server-synced accounts — used by the pull to prune ones the server dropped. */
+    @Query("SELECT * FROM accounts WHERE syncState = 'SYNCED'")
+    suspend fun getSynced(): List<AccountEntity>
+
     @Insert
     suspend fun insert(entity: AccountEntity): Long
 

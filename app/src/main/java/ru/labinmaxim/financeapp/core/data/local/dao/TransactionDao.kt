@@ -31,7 +31,14 @@ interface TransactionDao {
     @Query("DELETE FROM transactions WHERE localId = :localId")
     suspend fun deleteByLocalId(localId: Long)
 
-    /** Drops server-synced rows so a fresh network pull can replace them. */
-    @Query("DELETE FROM transactions WHERE syncState = 'SYNCED'")
-    suspend fun deleteSynced()
+    /**
+     * Server-synced rows whose date falls in [startDate]..[endDate] (compared on the
+     * `yyyy-MM-dd` prefix of the ISO timestamp). Used by the pull to prune rows the
+     * server no longer returns for that range, without touching offline PENDING/DELETED rows.
+     */
+    @Query(
+        "SELECT * FROM transactions WHERE syncState = 'SYNCED' " +
+            "AND substr(transactionDate, 1, 10) BETWEEN :startDate AND :endDate",
+    )
+    suspend fun getSyncedInRange(startDate: String, endDate: String): List<TransactionEntity>
 }
