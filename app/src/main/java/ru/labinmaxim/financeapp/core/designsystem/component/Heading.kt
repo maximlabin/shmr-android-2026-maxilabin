@@ -19,20 +19,20 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun Heading(
     modifier: Modifier = Modifier,
-    lead: (@Composable () -> Unit)? = null,
-    trail: (@Composable () -> Unit)? = null,
+    lead: @Composable () -> Unit = {},
+    trail: @Composable () -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        lead?.invoke()
+        lead()
         Column(modifier = Modifier.weight(1f), content = content)
-        trail?.invoke()
+        trail()
     }
 }
 

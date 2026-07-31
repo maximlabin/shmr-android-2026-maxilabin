@@ -2,6 +2,7 @@
     <string name="expenses_title">Expenses</string>
     <string name="income_title">Income</string>
     <string name="accounts_title">Accounts</string>
+    <string name="analytics_title">Analytics</string>
 
     <string name="expenses_total_label">expenses, total</string>
     <string name="income_total_label">income, total</string>
@@ -11,6 +12,77 @@
     <string name="income_empty">No income yet</string>
     <string name="accounts_empty">No accounts yet</string>
     <string name="error_generic">Something went wrong</string>
+    <string name="error_no_internet">No internet connection</string>
+    <string name="error_timeout">Request timed out. Please try again</string>
+    <string name="error_auth">Authorization error</string>
+    <string name="error_server">Server error. Please try again later</string>
+    <string name="error_title">Error</string>
+    <string name="error_retry">Retry</string>
+    <string name="error_dismiss">Dismiss</string>
 
-    <string name="mock_period">June 12</string>
+    <string name="analytics_total_for_period">Total for period</string>
+    <string name="analytics_filter_type">Type</string>
+    <string name="analytics_filter_period">Period</string>
+    <string name="analytics_filter_categories">Categories</string>
+    <string name="analytics_filter_account">Account</string>
+    <string name="analytics_transactions">Transactions</string>
+    <string name="analytics_empty">No data yet</string>
+    <string name="analytics_empty_suggestion">Show data for the nearest period:</string>
+    <string name="analytics_type_expenses">Expenses</string>
+    <string name="analytics_type_income">Income</string>
+    <string name="analytics_type_all">All</string>
+    <string name="analytics_done">Done</string>
+    <string name="analytics_period_custom">Custom</string>
+    <string name="analytics_period_week">Week</string>
+    <string name="analytics_period_month">Month</string>
+    <string name="analytics_period_quarter">Quarter</string>
+    <string name="analytics_period_year">Year</string>
+    <string name="analytics_apply">Apply</string>
+    <string name="analytics_chart_detail">Details</string>
+    <string name="analytics_custom_period_title">Custom period</string>
+    <string name="analytics_cancel">Cancel</string>
+    <string name="analytics_categories_all">All</string>
+
+    <string name="add_transaction_category">Category</string>
+    <string name="add_transaction_date">Date</string>
+    <string name="add_transaction_time">Time</string>
+    <string name="add_transaction_account">Account</string>
+    <string name="add_transaction_confirm">Save</string>
+    <string name="add_transaction_not_selected">Select</string>
+    <string name="numeric_keyboard_delete">Delete</string>
+
+    <string name="offline_banner">Offline mode. No internet connection</string>
+    <string name="offline_banner_close">Dismiss</string>
+    <string name="connection_restored_banner">Connection restored</string>
+
+    <string name="picker_currency_title">Currency</string>
+    <string name="picker_selected">Selected</string>
+    <string name="currency_rub">Russian ruble</string>
+    <string name="currency_usd">US dollar</string>
+    <string name="currency_eur">Euro</string>
+
+    <string name="transaction_edit_add_title">New transaction</string>
+    <string name="transaction_edit_edit_title">Edit transaction</string>
+    <string name="transaction_edit_amount">Amount</string>
+    <string name="transaction_edit_category">Category</string>
+    <string name="transaction_edit_account">Account</string>
+    <string name="transaction_edit_date">Date</string>
+    <string name="transaction_edit_time">Time</string>
+    <string name="transaction_edit_comment">Comment</string>
+    <string name="transaction_edit_save">Save</string>
+    <string name="transaction_edit_delete">Delete transaction</string>
+    <string name="transaction_edit_not_selected">Not selected</string>
+
+    <string name="account_edit_add_title">New account</string>
+    <string name="account_edit_edit_title">Edit account</string>
+    <string name="account_edit_name">Name</string>
+    <string name="account_edit_emoji">Icon</string>
+    <string name="account_edit_balance">Balance</string>
+    <string name="account_edit_currency">Currency</string>
+    <string name="account_edit_save">Save</string>
+    <string name="account_edit_delete">Delete account</string>
+    <string name="account_edit_not_set">Not set</string>
+
+    <string name="picker_dialog_cancel">Cancel</string>
+    <string name="picker_dialog_ok">OK</string>
 </resources>

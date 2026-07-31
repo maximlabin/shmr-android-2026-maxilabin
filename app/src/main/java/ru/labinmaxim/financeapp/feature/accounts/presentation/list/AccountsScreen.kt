@@ -1,5 +1,6 @@
 package ru.labinmaxim.financeapp.feature.accounts.presentation.list
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -7,14 +8,15 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ru.labinmaxim.financeapp.R
+import ru.labinmaxim.financeapp.core.designsystem.component.ErrorDialog
 import ru.labinmaxim.financeapp.core.designsystem.component.IconListItem
 import ru.labinmaxim.financeapp.core.designsystem.component.ItemsList
 import ru.labinmaxim.financeapp.core.designsystem.component.PeriodFilterBar
@@ -22,30 +24,57 @@ import ru.labinmaxim.financeapp.feature.accounts.data.mock.AccountsMockData
 import ru.labinmaxim.financeapp.ui.theme.Shmrandroid2026maximlabinTheme
 
 @Composable
-fun AccountsScreen(onSettingsClick: () -> Unit, viewModel: AccountsViewModel = viewModel()) {
-    val uiState by viewModel.uiState.collectAsState()
-    AccountsScreenContent(uiState = uiState, onSettingsClick = onSettingsClick)
+fun AccountsScreen(
+    onSettingsClick: () -> Unit,
+    onAnalyticsClick: () -> Unit,
+    onItemClick: (Long) -> Unit = {},
+    viewModel: AccountsViewModel = hiltViewModel(),
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    AccountsScreenContent(
+        uiState = uiState,
+        periodText = viewModel.periodText,
+        onSettingsClick = onSettingsClick,
+        onAnalyticsClick = onAnalyticsClick,
+        onItemClick = onItemClick,
+        onRetry = viewModel::retry,
+    )
 }
 
 @Composable
-private fun AccountsScreenContent(uiState: AccountsUiState, onSettingsClick: () -> Unit) {
-    Column(modifier = Modifier.fillMaxSize()) {
-        PeriodFilterBar(periodText = stringResource(R.string.mock_period), onSettingsClick = onSettingsClick)
+private fun AccountsScreenContent(
+    uiState: AccountsUiState,
+    periodText: String,
+    onSettingsClick: () -> Unit,
+    onAnalyticsClick: () -> Unit = {},
+    onItemClick: (Long) -> Unit = {},
+    onRetry: () -> Unit = {},
+) {
+    Column(modifier = Modifier
+        .fillMaxSize()
+    ) {
+        PeriodFilterBar(
+            periodText = periodText,
+            onSettingsClick = onSettingsClick,
+            onAnalyticsClick = onAnalyticsClick,
+        )
         when (uiState) {
             is AccountsUiState.Loading -> AccountsLoading()
             is AccountsUiState.Empty -> AccountsEmpty()
-            is AccountsUiState.Error -> AccountsError(message = uiState.message)
+            is AccountsUiState.Error -> ErrorDialog(onRetry = onRetry, message = uiState.message)
             is AccountsUiState.Content -> ItemsList(
                 items = uiState.items,
                 totalLabel = stringResource(R.string.accounts_total_label),
                 totalText = uiState.totalText,
                 key = { it.id },
             ) { account ->
-                IconListItem(
-                    emoji = account.emoji,
-                    title = account.title,
-                    trailText = account.trailText,
-                )
+                Box(modifier = Modifier.clickable { onItemClick(account.id.toLong()) }) {
+                    IconListItem(
+                        emoji = account.emoji,
+                        title = account.title,
+                        trailText = account.trailText,
+                    )
+                }
             }
         }
     }
@@ -74,20 +103,6 @@ private fun AccountsEmpty() {
     }
 }
 
-@Composable
-private fun AccountsError(message: String?) {
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = message ?: stringResource(R.string.error_generic),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.error,
-        )
-    }
-}
-
 @Preview(showBackground = true)
 @Composable
 private fun AccountsScreenContentPreview() {
@@ -97,6 +112,7 @@ private fun AccountsScreenContentPreview() {
                 items = AccountsMockData.items,
                 totalText = "925 000 ₽",
             ),
+            periodText = "12 июня",
             onSettingsClick = {},
         )
     }
@@ -106,6 +122,10 @@ private fun AccountsScreenContentPreview() {
 @Composable
 private fun AccountsScreenEmptyPreview() {
     Shmrandroid2026maximlabinTheme {
-        AccountsScreenContent(uiState = AccountsUiState.Empty, onSettingsClick = {})
+        AccountsScreenContent(
+            uiState = AccountsUiState.Empty,
+            periodText = "12 июня",
+            onSettingsClick = {},
+        )
     }
 }

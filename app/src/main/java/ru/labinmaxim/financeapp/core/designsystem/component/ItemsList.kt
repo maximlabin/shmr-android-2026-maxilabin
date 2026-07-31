@@ -1,6 +1,7 @@
 package ru.labinmaxim.financeapp.core.designsystem.component
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -23,22 +24,26 @@ fun <T> ItemsList(
     modifier: Modifier = Modifier,
     itemContent: @Composable (T) -> Unit,
 ) {
-    LazyColumn(modifier = modifier) {
-        item {
-            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                Text(
-                    text = totalLabel,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
-                )
-                Text(
-                    text = totalText,
-                    style = MaterialTheme.typography.displayMedium,
-                )
-            }
+    Column(modifier = modifier) {
+        Column(modifier = Modifier
+            .height(117.dp)
+            .padding(start = 20.dp, end = 20.dp, top=12.dp, bottom=32.dp)) {
+            Text(
+                text = totalLabel,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+            )
+            Text(
+                text = totalText,
+
+                style = MaterialTheme.typography.displayMedium,
+            )
         }
-        items(items, key = key) { item ->
-            itemContent(item)
+
+        LazyColumn(modifier = Modifier.weight(1f)) {
+            items(items, key = key) { item ->
+                itemContent(item)
+            }
         }
     }
 }

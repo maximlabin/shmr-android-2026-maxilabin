@@ -16,4 +16,20 @@ sealed interface AppScreen : NavKey {
 
     @Serializable
     data object Settings : AppScreen
+
+    @Serializable
+    data object Analytics : AppScreen
+
+    /** Add (transactionLocalId == null) or edit a transaction of the given type. */
+    @Serializable
+    data class TransactionEdit(
+        val isIncome: Boolean,
+        val transactionLocalId: Long? = null,
+    ) : AppScreen
+
+    /** Add (accountLocalId == null) or edit an account. */
+    @Serializable
+    data class AccountEdit(
+        val accountLocalId: Long? = null,
+    ) : AppScreen
 }

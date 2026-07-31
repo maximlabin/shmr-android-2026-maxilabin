@@ -9,28 +9,72 @@ import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.scene.DialogSceneStrategy
 import androidx.navigation3.ui.NavDisplay
+import ru.labinmaxim.financeapp.feature.accounts.presentation.edit.AccountEditScreen
 import ru.labinmaxim.financeapp.feature.accounts.presentation.list.AccountsScreen
+import ru.labinmaxim.financeapp.feature.analytics.presentation.AnalyticsScreen
 import ru.labinmaxim.financeapp.feature.expenses.presentation.list.ExpensesScreen
 import ru.labinmaxim.financeapp.feature.income.presentation.list.IncomeScreen
 import ru.labinmaxim.financeapp.feature.settings.presentation.SettingsScreen
+import ru.labinmaxim.financeapp.feature.transactions.presentation.edit.TransactionEditScreen
 
 @Composable
 fun AppNavHost(backStack: NavBackStack<NavKey>, contentPadding: PaddingValues) {
     val onSettingsClick: () -> Unit = { backStack.add(AppScreen.Settings) }
+    val onAnalyticsClick: () -> Unit = { backStack.add(AppScreen.Analytics) }
     NavDisplay(
         backStack = backStack,
         onBack = { backStack.removeLastOrNull() },
         modifier = Modifier.padding(contentPadding),
+        sceneStrategies = listOf(DialogSceneStrategy()),
         entryDecorators = listOf(
             rememberSaveableStateHolderNavEntryDecorator(),
             rememberViewModelStoreNavEntryDecorator(),
         ),
         entryProvider = entryProvider {
-            entry<AppScreen.Expenses> { ExpensesScreen(onSettingsClick = onSettingsClick) }
-            entry<AppScreen.Income> { IncomeScreen(onSettingsClick = onSettingsClick) }
-            entry<AppScreen.Accounts> { AccountsScreen(onSettingsClick = onSettingsClick) }
+            entry<AppScreen.Expenses> {
+                ExpensesScreen(
+                    onSettingsClick = onSettingsClick,
+                    onAnalyticsClick = onAnalyticsClick,
+                    onItemClick = { localId ->
+                        backStack.add(AppScreen.TransactionEdit(isIncome = false, transactionLocalId = localId))
+                    },
+                )
+            }
+            entry<AppScreen.Income> {
+                IncomeScreen(
+                    onSettingsClick = onSettingsClick,
+                    onAnalyticsClick = onAnalyticsClick,
+                    onItemClick = { localId ->
+                        backStack.add(AppScreen.TransactionEdit(isIncome = true, transactionLocalId = localId))
+                    },
+                )
+            }
+            entry<AppScreen.Accounts> {
+                AccountsScreen(
+                    onSettingsClick = onSettingsClick,
+                    onAnalyticsClick = onAnalyticsClick,
+                    onItemClick = { localId ->
+                        backStack.add(AppScreen.AccountEdit(accountLocalId = localId))
+                    },
+                )
+            }
             entry<AppScreen.Settings> { SettingsScreen() }
+            entry<AppScreen.Analytics> { AnalyticsScreen(onBackClick = { backStack.removeLastOrNull() }) }
+            entry<AppScreen.TransactionEdit>(metadata = DialogSceneStrategy.dialog()) { key ->
+                TransactionEditScreen(
+                    isIncome = key.isIncome,
+                    transactionLocalId = key.transactionLocalId,
+                    onDone = { backStack.removeLastOrNull() },
+                )
+            }
+            entry<AppScreen.AccountEdit>(metadata = DialogSceneStrategy.dialog()) { key ->
+                AccountEditScreen(
+                    accountLocalId = key.accountLocalId,
+                    onDone = { backStack.removeLastOrNull() },
+                )
+            }
         },
     )
 }

@@ -3,6 +3,7 @@ package ru.labinmaxim.financeapp.core.designsystem.component
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
@@ -15,6 +16,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import ru.labinmaxim.financeapp.ui.theme.FontSize
+
+private val ListItemHeight = 72.dp
 
 private val EmojiTextStyle = TextStyle(
     fontSize = FontSize.xxl,
@@ -29,7 +32,7 @@ fun IconListItem(
     modifier: Modifier = Modifier,
 ) {
     Heading (
-        modifier = modifier,
+        modifier = modifier.height(ListItemHeight),
         lead = {
             Surface(
                 shape = CircleShape,

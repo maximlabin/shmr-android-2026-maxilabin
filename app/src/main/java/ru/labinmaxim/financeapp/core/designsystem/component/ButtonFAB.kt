@@ -29,9 +29,3 @@ fun ButtonFAB(
         )
     }
 }
-
-@Preview(showBackground = true)
-@Composable
-private fun FABPreview() {
-
-}

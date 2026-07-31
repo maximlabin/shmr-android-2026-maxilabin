@@ -1,0 +1,108 @@
+package ru.labinmaxim.financeapp.feature.accounts.presentation.list
+
+import app.cash.turbine.test
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.every
+import io.mockk.mockk
+import java.io.IOException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import ru.labinmaxim.financeapp.feature.accounts.data.repository.AccountsData
+import ru.labinmaxim.financeapp.feature.accounts.data.repository.AccountsRepository
+import ru.labinmaxim.financeapp.feature.accounts.domain.model.Account
+import ru.labinmaxim.financeapp.testutil.MainDispatcherRule
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class AccountsViewModelTest {
+
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule(UnconfinedTestDispatcher())
+
+    private val repository = mockk<AccountsRepository>()
+    private val accountsFlow = MutableStateFlow(AccountsData(items = emptyList(), totalText = "0 ₽"))
+
+    private fun viewModel(): AccountsViewModel {
+        every { repository.observeAccounts() } returns accountsFlow
+        return AccountsViewModel(repository)
+    }
+
+    @Test
+    fun `shows Content once the repository already has cached items`() = runTest {
+        coEvery { repository.refresh() } returns Unit
+        val item = account()
+        accountsFlow.value = AccountsData(items = listOf(item), totalText = "300 ₽")
+
+        val vm = viewModel()
+
+        vm.uiState.test {
+            val state = awaitItem() as AccountsUiState.Content
+            assertEquals(listOf(item), state.items)
+            assertEquals("300 ₽", state.totalText)
+        }
+    }
+
+    @Test
+    fun `stays Loading while the initial refresh never completes`() = runTest {
+        coEvery { repository.refresh() } coAnswers { delay(Long.MAX_VALUE / 2) }
+
+        val vm = viewModel()
+
+        vm.uiState.test {
+            assertTrue(awaitItem() is AccountsUiState.Loading)
+        }
+    }
+
+    @Test
+    fun `moves to Empty once refresh finishes with no data and no error`() = runTest {
+        coEvery { repository.refresh() } returns Unit
+
+        val vm = viewModel()
+
+        vm.uiState.test {
+            assertTrue(awaitItem() is AccountsUiState.Empty)
+        }
+    }
+
+    @Test
+    fun `moves to Error when the refresh fails and the cache is empty`() = runTest {
+        coEvery { repository.refresh() } throws IOException("offline")
+
+        val vm = viewModel()
+
+        vm.uiState.test {
+            assertTrue(awaitItem() is AccountsUiState.Error)
+        }
+    }
+
+    @Test
+    fun `retry re-triggers a refresh`() = runTest {
+        coEvery { repository.refresh() } returns Unit
+        val vm = viewModel()
+
+        vm.uiState.test {
+            assertTrue(awaitItem() is AccountsUiState.Empty)
+            vm.retry()
+            cancelAndIgnoreRemainingEvents()
+        }
+
+        coVerify(exactly = 2) { repository.refresh() }
+    }
+
+    private fun account(id: String = "1") = Account(
+        id = id,
+        title = "Cash",
+        subtitle = "RUB",
+        createdAt = "2026-07-01",
+        trailTag = "RUB",
+        trailText = "300 ₽",
+        emoji = "💵",
+    )
+}
