@@ -32,7 +32,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ru.labinmaxim.financeapp.R
 import ru.labinmaxim.financeapp.core.designsystem.component.AppTopBar
 import ru.labinmaxim.financeapp.core.designsystem.component.DateRangeBottomSheet
-import ru.labinmaxim.financeapp.core.designsystem.component.ErrorDialog
+import ru.labinmaxim.financeapp.core.designsystem.component.InlineError
 import ru.labinmaxim.financeapp.feature.analytics.data.mock.AnalyticsMockData
 import ru.labinmaxim.financeapp.feature.analytics.domain.model.AnalyticsFilters
 import ru.labinmaxim.financeapp.feature.analytics.domain.model.AnalyticsPeriod
@@ -94,7 +94,7 @@ private fun AnalyticsScreenContent(
                 onCategoriesSelected = onCategoriesSelected,
                 onAccountSelected = onAccountSelected,
             )
-            is AnalyticsUiState.Error -> ErrorDialog(onRetry = onRetry, message = uiState.message)
+            is AnalyticsUiState.Error -> InlineError(onRetry = onRetry, message = uiState.message)
             is AnalyticsUiState.Content -> AnalyticsContent(
                 content = uiState,
                 onTypeSelected = onTypeSelected,

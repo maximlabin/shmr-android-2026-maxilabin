@@ -20,8 +20,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ru.labinmaxim.financeapp.R
 import ru.labinmaxim.financeapp.core.designsystem.component.DateRangeBottomSheet
-import ru.labinmaxim.financeapp.core.designsystem.component.ErrorDialog
 import ru.labinmaxim.financeapp.core.designsystem.component.IconListItem
+import ru.labinmaxim.financeapp.core.designsystem.component.InlineError
 import ru.labinmaxim.financeapp.core.designsystem.component.ItemsList
 import ru.labinmaxim.financeapp.core.designsystem.component.PeriodFilterBar
 import ru.labinmaxim.financeapp.feature.expenses.data.mock.ExpensesMockData
@@ -73,7 +73,7 @@ private fun ExpensesScreenContent(
         when (uiState) {
             is ExpensesUiState.Loading -> ExpensesLoading()
             is ExpensesUiState.Empty -> ExpensesEmpty()
-            is ExpensesUiState.Error -> ErrorDialog(onRetry = onRetry, message = uiState.message)
+            is ExpensesUiState.Error -> InlineError(onRetry = onRetry, message = uiState.message)
             is ExpensesUiState.Content -> ItemsList(
                 items = uiState.items,
                 totalLabel = stringResource(R.string.expenses_total_label),

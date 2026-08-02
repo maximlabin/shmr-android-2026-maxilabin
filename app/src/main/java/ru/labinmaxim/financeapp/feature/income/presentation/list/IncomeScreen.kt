@@ -20,7 +20,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ru.labinmaxim.financeapp.R
 import ru.labinmaxim.financeapp.core.designsystem.component.DateRangeBottomSheet
-import ru.labinmaxim.financeapp.core.designsystem.component.ErrorDialog
+import ru.labinmaxim.financeapp.core.designsystem.component.InlineError
 import ru.labinmaxim.financeapp.core.designsystem.component.IconListItem
 import ru.labinmaxim.financeapp.core.designsystem.component.ItemsList
 import ru.labinmaxim.financeapp.core.designsystem.component.PeriodFilterBar
@@ -73,7 +73,7 @@ private fun IncomeScreenContent(
         when (uiState) {
             is IncomeUiState.Loading -> IncomeLoading()
             is IncomeUiState.Empty -> IncomeEmpty()
-            is IncomeUiState.Error -> ErrorDialog(onRetry = onRetry, message = uiState.message)
+            is IncomeUiState.Error -> InlineError(onRetry = onRetry, message = uiState.message)
             is IncomeUiState.Content -> ItemsList(
                 items = uiState.items,
                 totalLabel = stringResource(R.string.income_total_label),

@@ -14,14 +14,17 @@ import androidx.navigation3.ui.NavDisplay
 import ru.labinmaxim.financeapp.feature.accounts.presentation.edit.AccountEditScreen
 import ru.labinmaxim.financeapp.feature.accounts.presentation.list.AccountsScreen
 import ru.labinmaxim.financeapp.feature.analytics.presentation.AnalyticsScreen
+import ru.labinmaxim.financeapp.feature.categories.presentation.CategoriesScreen
 import ru.labinmaxim.financeapp.feature.expenses.presentation.list.ExpensesScreen
 import ru.labinmaxim.financeapp.feature.income.presentation.list.IncomeScreen
-import ru.labinmaxim.financeapp.feature.settings.presentation.SettingsScreen
 import ru.labinmaxim.financeapp.feature.transactions.presentation.edit.TransactionEditScreen
 
 @Composable
-fun AppNavHost(backStack: NavBackStack<NavKey>, contentPadding: PaddingValues) {
-    val onSettingsClick: () -> Unit = { backStack.add(AppScreen.Settings) }
+fun AppNavHost(
+    backStack: NavBackStack<NavKey>,
+    contentPadding: PaddingValues,
+    onSettingsClick: () -> Unit,
+) {
     val onAnalyticsClick: () -> Unit = { backStack.add(AppScreen.Analytics) }
     NavDisplay(
         backStack = backStack,
@@ -60,8 +63,8 @@ fun AppNavHost(backStack: NavBackStack<NavKey>, contentPadding: PaddingValues) {
                     },
                 )
             }
-            entry<AppScreen.Settings> { SettingsScreen() }
             entry<AppScreen.Analytics> { AnalyticsScreen(onBackClick = { backStack.removeLastOrNull() }) }
+            entry<AppScreen.Categories> { CategoriesScreen(onBackClick = { backStack.removeLastOrNull() }) }
             entry<AppScreen.TransactionEdit>(metadata = DialogSceneStrategy.dialog()) { key ->
                 TransactionEditScreen(
                     isIncome = key.isIncome,

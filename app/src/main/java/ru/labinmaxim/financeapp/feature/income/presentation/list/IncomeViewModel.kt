@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import ru.labinmaxim.financeapp.core.util.UiText
+import ru.labinmaxim.financeapp.core.util.isConnectivityError
 import ru.labinmaxim.financeapp.core.util.toErrorText
 import ru.labinmaxim.financeapp.feature.income.data.repository.IncomeRepository
 import java.time.LocalDate
@@ -70,7 +71,9 @@ class IncomeViewModel @Inject constructor(
             try {
                 repository.refresh(start.toString(), end.toString())
             } catch (e: Exception) {
-                refreshError.value = e.toErrorText()
+                // Offline is not an error: keep showing cached Room data (or Empty);
+                // the global offline banner already signals the lack of connection.
+                if (!e.isConnectivityError()) refreshError.value = e.toErrorText()
             } finally {
                 isRefreshing.value = false
             }

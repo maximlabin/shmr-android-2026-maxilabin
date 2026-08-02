@@ -15,10 +15,10 @@ sealed interface AppScreen : NavKey {
     data object Accounts : AppScreen
 
     @Serializable
-    data object Settings : AppScreen
+    data object Analytics : AppScreen
 
     @Serializable
-    data object Analytics : AppScreen
+    data object Categories : AppScreen
 
     /** Add (transactionLocalId == null) or edit a transaction of the given type. */
     @Serializable

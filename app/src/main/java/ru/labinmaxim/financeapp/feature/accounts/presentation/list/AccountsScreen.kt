@@ -16,7 +16,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ru.labinmaxim.financeapp.R
-import ru.labinmaxim.financeapp.core.designsystem.component.ErrorDialog
+import ru.labinmaxim.financeapp.core.designsystem.component.InlineError
 import ru.labinmaxim.financeapp.core.designsystem.component.IconListItem
 import ru.labinmaxim.financeapp.core.designsystem.component.ItemsList
 import ru.labinmaxim.financeapp.core.designsystem.component.PeriodFilterBar
@@ -61,7 +61,7 @@ private fun AccountsScreenContent(
         when (uiState) {
             is AccountsUiState.Loading -> AccountsLoading()
             is AccountsUiState.Empty -> AccountsEmpty()
-            is AccountsUiState.Error -> ErrorDialog(onRetry = onRetry, message = uiState.message)
+            is AccountsUiState.Error -> InlineError(onRetry = onRetry, message = uiState.message)
             is AccountsUiState.Content -> ItemsList(
                 items = uiState.items,
                 totalLabel = stringResource(R.string.accounts_total_label),

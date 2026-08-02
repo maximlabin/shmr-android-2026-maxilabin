@@ -2,7 +2,26 @@
     <string name="expenses_title">Expenses</string>
     <string name="income_title">Income</string>
     <string name="accounts_title">Accounts</string>
+    <string name="settings_title">Settings</string>
     <string name="analytics_title">Analytics</string>
+
+    <string name="settings_section_wallet">Wallet</string>
+    <string name="settings_section_interface">Interface</string>
+    <string name="settings_section_security">Security</string>
+    <string name="settings_currency">Currency</string>
+    <string name="settings_articles">Categories</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_pin">PIN code</string>
+    <string name="settings_biometry">Biometrics</string>
+
+    <string name="categories_title">Categories</string>
+    <string name="categories_search_hint">Find a category</string>
+    <string name="categories_nothing_found">Nothing found</string>
+
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_system">System</string>
 
     <string name="expenses_total_label">expenses, total</string>
     <string name="income_total_label">income, total</string>
@@ -16,6 +35,7 @@
     <string name="error_timeout">Request timed out. Please try again</string>
     <string name="error_auth">Authorization error</string>
     <string name="error_server">Server error. Please try again later</string>
+    <string name="error_account_has_transactions">Can\'t delete an account while it has transactions</string>
     <string name="error_title">Error</string>
     <string name="error_retry">Retry</string>
     <string name="error_dismiss">Dismiss</string>
@@ -85,4 +105,11 @@
 
     <string name="picker_dialog_cancel">Cancel</string>
     <string name="picker_dialog_ok">OK</string>
+
+    <string name="pin_change_title">Change PIN</string>
+    <string name="pin_enter_new">Enter a new PIN</string>
+    <string name="pin_repeat">Repeat the PIN</string>
+    <string name="pin_mismatch">PINs don\'t match</string>
+    <string name="pin_unlock_title">Enter PIN</string>
+    <string name="pin_wrong">Wrong PIN</string>
 </resources>

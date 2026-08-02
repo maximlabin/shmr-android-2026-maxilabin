@@ -15,6 +15,7 @@ import javax.inject.Inject
 /** Offline-first access to categories (reference data) for pickers. */
 interface CategoriesRepository {
     fun observeCategories(isIncome: Boolean): Flow<List<Category>>
+    fun observeAllCategories(): Flow<List<Category>>
     suspend fun getCategories(isIncome: Boolean): List<Category>
     suspend fun refresh()
 }
@@ -27,6 +28,9 @@ class CategoriesRepositoryImpl @Inject constructor(
 
     override fun observeCategories(isIncome: Boolean): Flow<List<Category>> =
         categoryDao.observeByType(isIncome).map { list -> list.map { it.toDomain() } }
+
+    override fun observeAllCategories(): Flow<List<Category>> =
+        categoryDao.observeAll().map { list -> list.map { it.toDomain() } }
 
     override suspend fun getCategories(isIncome: Boolean): List<Category> = withContext(ioDispatcher) {
         categoryDao.getAll().filter { it.isIncome == isIncome }.map { it.toDomain() }

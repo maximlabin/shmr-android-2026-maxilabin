@@ -210,7 +210,7 @@ class RemoteSync @Inject constructor(
                         AccountCreateRequestDto(
                             name = entity.name,
                             emoji = entity.emoji,
-                            balance = entity.balance,
+                            balance = serverBalanceFor(entity),
                             currency = entity.currency,
                         ),
                     )
@@ -228,7 +228,7 @@ class RemoteSync @Inject constructor(
                         AccountUpdateRequestDto(
                             name = entity.name,
                             emoji = entity.emoji,
-                            balance = entity.balance,
+                            balance = serverBalanceFor(entity),
                             currency = entity.currency,
                         ),
                     )
@@ -297,6 +297,48 @@ class RemoteSync @Inject constructor(
             }
         }
         return deltas
+    }
+
+    /**
+     * The balance to send to the server for an account create/update: the account's
+     * optimistic cached balance minus the effect of its own still-un-synced
+     * transactions. Those transactions are pushed as separate ops and the server
+     * applies them to the account itself, so baking their delta into the account
+     * balance would double-count it (e.g. offline "create account 1000" + "spend
+     * 100" must send 1000, not the cached 900, or the account ends at 800).
+     */
+    private suspend fun serverBalanceFor(account: AccountEntity): String {
+        val contribution = pendingTxnContributionForAccount(account)
+        if (contribution.signum() == 0) return account.balance
+        val base = (account.balance.toBigDecimalOrNull() ?: BigDecimal.ZERO) - contribution
+        return base.toPlainString()
+    }
+
+    /**
+     * Net balance effect of one account's still-un-synced transactions that the
+     * server will independently apply once they drain — matched by local id (offline
+     * account whose server id isn't assigned yet) or server id. Same rule as
+     * [pendingBalanceDeltasByAccount]: a PENDING create adds its signed amount; a
+     * PENDING delete removes it; a PENDING update is skipped (self-heals on next pull).
+     */
+    private suspend fun pendingTxnContributionForAccount(account: AccountEntity): BigDecimal {
+        val pending = transactionDao.getPending()
+        if (pending.isEmpty()) return BigDecimal.ZERO
+        val incomeByCategory = categoryDao.getAll().associate { it.id to it.isIncome }
+        var sum = BigDecimal.ZERO
+        for (tx in pending) {
+            val belongs = tx.accountLocalId == account.localId ||
+                (account.serverId != null && tx.accountId == account.serverId)
+            if (!belongs) continue
+            val magnitude = tx.amount.toBigDecimalOrNull() ?: continue
+            val signed = if (incomeByCategory[tx.categoryId] == true) magnitude else magnitude.negate()
+            sum += when {
+                tx.syncState == SyncState.DELETED && tx.serverId != null -> signed.negate()
+                tx.syncState == SyncState.PENDING && tx.serverId == null -> signed
+                else -> BigDecimal.ZERO
+            }
+        }
+        return sum
     }
 
     private suspend fun upsertTransaction(dto: TransactionResponseDto) {

@@ -11,10 +11,14 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import retrofit2.HttpException
+import retrofit2.Response
 import ru.labinmaxim.financeapp.feature.income.data.repository.IncomeData
 import ru.labinmaxim.financeapp.feature.income.data.repository.IncomeRepository
 import ru.labinmaxim.financeapp.feature.income.domain.model.Income
@@ -72,8 +76,24 @@ class IncomeViewModelTest {
     }
 
     @Test
-    fun `moves to Error when the refresh fails and the cache is empty`() = runTest {
+    fun `stays Empty when offline and the cache is empty`() = runTest {
+        // Offline-first: a connectivity failure is not an error — the app keeps
+        // working on (empty) cached data; the global offline banner signals offline.
         coEvery { repository.refresh(any(), any()) } throws IOException("offline")
+
+        val vm = viewModel()
+
+        vm.uiState.test {
+            assertTrue(awaitItem() is IncomeUiState.Empty)
+        }
+    }
+
+    @Test
+    fun `moves to Error on a real server error when the cache is empty`() = runTest {
+        val serverError = HttpException(
+            Response.error<Any>(500, "".toResponseBody("application/json".toMediaType())),
+        )
+        coEvery { repository.refresh(any(), any()) } throws serverError
 
         val vm = viewModel()
 

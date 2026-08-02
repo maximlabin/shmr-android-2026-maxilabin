@@ -36,6 +36,27 @@ private fun Throwable.rawOrGeneric(): UiText =
     toUserMessage()?.let(UiText::Raw) ?: UiText.Res(R.string.error_generic)
 
 /**
+ * Whether a failure is a plain connectivity/offline problem (no network, no route,
+ * timeout) rather than a server- or app-level error. Offline-first screens suppress
+ * these — the app keeps working on cached Room data and the global offline banner
+ * already tells the user they're offline — while still surfacing genuine errors
+ * (e.g. an HTTP 500 reached from the server).
+ */
+fun Throwable.isConnectivityError(): Boolean {
+    var current: Throwable? = this
+    while (current != null) {
+        when (current) {
+            // We got an HTTP response, so the server was reachable: not offline.
+            is HttpException -> return false
+            is UnknownHostException, is ConnectException, is SocketTimeoutException -> return true
+            is IOException -> return true
+        }
+        current = current.cause
+    }
+    return false
+}
+
+/**
  * User-facing message pulled from a throwable, walking the cause chain so
  * wrappers (e.g. Retrofit around an IO error) still surface the reason. Returns
  * `null` when nothing meaningful can be extracted.

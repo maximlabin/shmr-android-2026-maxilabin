@@ -7,6 +7,24 @@
     <string name="settings_title">Настройки</string>
     <string name="analytics_title">Аналитика</string>
 
+    <string name="settings_section_wallet">Кошелёк</string>
+    <string name="settings_section_interface">Интерфейс</string>
+    <string name="settings_section_security">Безопасность</string>
+    <string name="settings_currency">Валюта</string>
+    <string name="settings_articles">Статьи</string>
+    <string name="settings_theme">Тема оформления</string>
+    <string name="settings_language">Язык</string>
+    <string name="settings_pin">ПИН-код</string>
+    <string name="settings_biometry">Биометрия</string>
+
+    <string name="categories_title">Статьи</string>
+    <string name="categories_search_hint">Найти статью</string>
+    <string name="categories_nothing_found">Ничего не найдено</string>
+
+    <string name="theme_light">Светлая</string>
+    <string name="theme_dark">Тёмная</string>
+    <string name="theme_system">Системная</string>
+
     <string name="expenses_total_label">расходы, всего</string>
     <string name="income_total_label">доходы, всего</string>
     <string name="accounts_total_label">баланс, всего</string>
@@ -90,4 +108,11 @@
 
     <string name="picker_dialog_cancel">Отмена</string>
     <string name="picker_dialog_ok">ОК</string>
+
+    <string name="pin_change_title">Изменить ПИН-код</string>
+    <string name="pin_enter_new">Введите новый ПИН-код</string>
+    <string name="pin_repeat">Повторите ПИН-код</string>
+    <string name="pin_mismatch">ПИН-коды не совпадают</string>
+    <string name="pin_unlock_title">Введите ПИН-код</string>
+    <string name="pin_wrong">Неверный ПИН-код</string>
 </resources>

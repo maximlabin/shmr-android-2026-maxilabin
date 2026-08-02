@@ -153,6 +153,39 @@ class RemoteSyncTest {
         coVerify { accountDao.update(match { it.serverId == 99 && it.syncState == SyncState.SYNCED }) }
     }
 
+    @Test
+    fun `drainPendingOperations CREATE account sends the base balance without its pending transactions`() = runTest {
+        // Offline: account created with 1000, then a 100 expense drops the cached
+        // balance to 900. The account create must send 1000 (the base); the expense's
+        // own op then applies -100 server-side, so double-counting can't happen.
+        val op = pendingOp(EntityType.ACCOUNT, OpType.CREATE, targetLocalId = 5)
+        val account = accountEntity(localId = 5, serverId = null).copy(balance = "900")
+        coEvery { pendingDao.getAllOrdered() } returns listOf(op)
+        coEvery { accountDao.getByLocalId(5) } returns account
+        coEvery { transactionDao.getPending() } returns listOf(
+            transactionEntity(localId = 1, serverId = null, amount = "100", accountLocalId = 5)
+                .copy(categoryId = 5, syncState = SyncState.PENDING),
+        )
+        coEvery { categoryDao.getAll() } returns listOf(
+            CategoryEntity(id = 5, name = "Food", emoji = "🍔", isIncome = false),
+        )
+        coEvery { api.createAccount(any()) } returns AccountDto(
+            id = 99,
+            userId = 1,
+            name = account.name,
+            emoji = account.emoji,
+            balance = "1000",
+            currency = account.currency,
+            createdAt = account.createdAt,
+            updatedAt = account.updatedAt,
+        )
+
+        val result = sync.drainPendingOperations()
+
+        assertTrue(result)
+        coVerify { api.createAccount(match { it.balance == "1000" }) }
+    }
+
     // endregion
 
     // region drainPendingOperations - failure handling

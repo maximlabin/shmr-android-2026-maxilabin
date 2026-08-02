@@ -63,6 +63,17 @@ android {
         compose = true
         buildConfig = true
     }
+    lint {
+        // Прогоняем lint на релизной сборке и валим билд на критичных проблемах.
+        abortOnError = true
+        checkReleaseBuilds = true
+        // Известные, но пока не исправленные предупреждения зафиксированы в baseline,
+        // чтобы новые проблемы ловились, а старые не блокировали сборку.
+        baseline = file("lint-baseline.xml")
+        warningsAsErrors = false
+        htmlReport = true
+        xmlReport = true
+    }
 }
 
 dependencies {
@@ -99,6 +110,8 @@ dependencies {
     ksp(libs.androidx.room.compiler)
 
     implementation(libs.androidx.work.runtime.ktx)
+
+    implementation(libs.androidx.security.crypto)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

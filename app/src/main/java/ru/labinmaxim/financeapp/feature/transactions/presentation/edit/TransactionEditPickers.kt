@@ -34,7 +34,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -210,7 +210,7 @@ internal fun DatePickerBottomSheet(
     onDismiss: () -> Unit,
 ) {
     var selectedMillis by remember {
-        mutableStateOf(
+        mutableLongStateOf(
             CalendarGrid.utcMillis(initialDate.year, initialDate.monthValue - 1, initialDate.dayOfMonth),
         )
     }

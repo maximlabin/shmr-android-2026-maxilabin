@@ -145,6 +145,11 @@ class AccountsRepositoryImpl @Inject constructor(
             pendingDao.deleteForTarget(EntityType.ACCOUNT, localId)
             accountDao.deleteByLocalId(localId)
         } else {
+            // Flush the offline queue first so the server already reflects local
+            // mutations — most importantly a just-deleted transaction on this account.
+            // Otherwise the backend still "sees" that transaction and answers 409, and
+            // the account can never be deleted even though it's empty locally.
+            remoteSync.drainPendingOperations()
             // Account deletion is server-authoritative: the backend answers 409 when the
             // account still has transactions. Do it eagerly and let the failure propagate
             // to the caller (shown in the UI) instead of optimistically hiding the row —
