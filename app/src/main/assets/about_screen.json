@@ -1,0 +1,113 @@
+{
+  "card": {
+    "log_id": "about_screen",
+    "variables": [
+      { "type": "integer", "name": "tap_count", "value": 0 }
+    ],
+    "states": [
+      {
+        "state_id": 0,
+        "div": {
+          "type": "container",
+          "orientation": "vertical",
+          "width": { "type": "match_parent" },
+          "height": { "type": "match_parent" },
+          "background": [ { "type": "solid", "color": "@{bg}" } ],
+          "paddings": { "left": 20, "right": 20, "top": 24, "bottom": 24 },
+          "items": [
+            {
+              "type": "text",
+              "text": "@{title}",
+              "font_size": 28,
+              "font_weight": "bold",
+              "text_color": "@{text}",
+              "margins": { "bottom": 4 }
+            },
+            {
+              "type": "text",
+              "text": "@{subtitle}",
+              "font_size": 14,
+              "text_color": "@{text_secondary}",
+              "margins": { "bottom": 20 }
+            },
+            {
+              "type": "container",
+              "orientation": "vertical",
+              "background": [ { "type": "solid", "color": "@{surface_variant}" } ],
+              "border": { "corner_radius": 16 },
+              "paddings": { "left": 16, "right": 16, "top": 16, "bottom": 16 },
+              "margins": { "bottom": 16 },
+              "items": [
+                {
+                  "type": "text",
+                  "text": "@{visits_label}",
+                  "font_size": 14,
+                  "text_color": "@{text_secondary}"
+                },
+                {
+                  "type": "text",
+                  "text": "@{visit_count}",
+                  "font_size": 40,
+                  "font_weight": "bold",
+                  "text_color": "@{accent}"
+                },
+                {
+                  "type": "text",
+                  "text": "@{visits_hint}",
+                  "font_size": 12,
+                  "text_color": "@{text_secondary}"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": "@{tap_button} @{tap_count}",
+              "font_size": 16,
+              "font_weight": "medium",
+              "text_color": "@{on_accent}",
+              "text_alignment_horizontal": "center",
+              "background": [ { "type": "solid", "color": "@{accent}" } ],
+              "border": { "corner_radius": 12 },
+              "paddings": { "top": 14, "bottom": 14, "left": 16, "right": 16 },
+              "margins": { "bottom": 12 },
+              "action": {
+                "log_id": "tap_increment",
+                "url": "div-action://set_variable?name=tap_count&value=@{tap_count+1}"
+              }
+            },
+            {
+              "type": "text",
+              "text": "@{repo_button}",
+              "font_size": 16,
+              "font_weight": "medium",
+              "text_color": "@{on_accent}",
+              "text_alignment_horizontal": "center",
+              "background": [ { "type": "solid", "color": "@{accent}" } ],
+              "border": { "corner_radius": 12 },
+              "paddings": { "top": 14, "bottom": 14, "left": 16, "right": 16 },
+              "margins": { "bottom": 12 },
+              "action": {
+                "log_id": "open_repo",
+                "url": "finance-app://open-repo"
+              }
+            },
+            {
+              "type": "text",
+              "text": "@{back_button}",
+              "font_size": 16,
+              "font_weight": "medium",
+              "text_color": "@{accent}",
+              "text_alignment_horizontal": "center",
+              "border": { "corner_radius": 12, "stroke": { "color": "@{accent}", "width": 1 } },
+              "paddings": { "top": 14, "bottom": 14, "left": 16, "right": 16 },
+              "action": {
+                "log_id": "navigate_back",
+                "url": "finance-app://back"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

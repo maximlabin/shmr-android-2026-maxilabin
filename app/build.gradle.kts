@@ -113,6 +113,9 @@ dependencies {
 
     implementation(libs.androidx.security.crypto)
 
+    // DivKit — Server/Backend-Driven UI framework (used for the "About" screen).
+    implementation(libs.divkit)
+
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.mockk)

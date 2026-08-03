@@ -20,6 +20,10 @@ sealed interface AppScreen : NavKey {
     @Serializable
     data object Categories : AppScreen
 
+    /** BDUI (DivKit) "About the app" screen. */
+    @Serializable
+    data object About : AppScreen
+
     /** Add (transactionLocalId == null) or edit a transaction of the given type. */
     @Serializable
     data class TransactionEdit(

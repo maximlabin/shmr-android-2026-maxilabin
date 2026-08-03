@@ -6,6 +6,8 @@ private val CURRENCY_SYMBOLS = mapOf(
     "RUB" to "₽",
     "USD" to "$",
     "EUR" to "€",
+    "GBP" to "£",
+    "CNY" to "¥",
 )
 
 fun currencySymbol(currency: String): String = CURRENCY_SYMBOLS[currency] ?: currency

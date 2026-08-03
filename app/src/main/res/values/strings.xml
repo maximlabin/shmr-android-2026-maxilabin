@@ -83,6 +83,8 @@
     <string name="currency_rub">Российский рубль</string>
     <string name="currency_usd">Доллар США</string>
     <string name="currency_eur">Евро</string>
+    <string name="currency_gbp">Фунт стерлингов</string>
+    <string name="currency_cny">Китайский юань</string>
 
     <string name="transaction_edit_add_title">Новая операция</string>
     <string name="transaction_edit_edit_title">Редактирование</string>
@@ -115,4 +117,14 @@
     <string name="pin_mismatch">ПИН-коды не совпадают</string>
     <string name="pin_unlock_title">Введите ПИН-код</string>
     <string name="pin_wrong">Неверный ПИН-код</string>
+
+    <string name="settings_about">О приложении</string>
+    <string name="about_title">О приложении</string>
+    <string name="about_subtitle">Финансовое приложение · SHMR 2026</string>
+    <string name="about_visits_label">Вы открывали этот экран</string>
+    <string name="about_visits_hint">Счётчик сохраняется между перезапусками приложения</string>
+    <string name="about_tap_button">Тапни меня · нажатий:</string>
+    <string name="about_repo_button">Открыть репозиторий</string>
+    <string name="about_back_button">Назад</string>
+    <string name="about_repo_url" translatable="false">https://sourcecraft.dev/ya-schools-summer/shmr-android-2026-maxilabin</string>
 </resources>

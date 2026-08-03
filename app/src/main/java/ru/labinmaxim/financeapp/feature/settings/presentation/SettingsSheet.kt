@@ -15,6 +15,7 @@ import androidx.compose.material.icons.outlined.Fingerprint
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Payments
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -44,6 +45,8 @@ private val SectionHeaderHorizontalPadding = 20.dp
 private val SectionHeaderVerticalPadding = 8.dp
 private val SectionTopSpacing = 12.dp
 private val SheetBottomPadding = 23.dp
+private val AboutButtonHorizontalPadding = 20.dp
+private val AboutButtonTopPadding = 24.dp
 
 /** Distinct settings entries, so callers can route each row to its own destination. */
 enum class SettingsItem { CURRENCY, ARTICLES, THEME, LANGUAGE, PIN, BIOMETRY }
@@ -99,6 +102,7 @@ fun SettingsSheet(
     onLanguageSelected: (AppLanguage) -> Unit,
     modifier: Modifier = Modifier,
     onItemClick: (SettingsItem) -> Unit = {},
+    onAboutClick: () -> Unit = {},
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var showThemeDialog by remember { mutableStateOf(false) }
@@ -141,6 +145,17 @@ fun SettingsSheet(
                         },
                     )
                 }
+            }
+            Button(
+                onClick = onAboutClick,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        horizontal = AboutButtonHorizontalPadding,
+                        vertical = AboutButtonTopPadding,
+                    ),
+            ) {
+                Text(text = stringResource(R.string.settings_about))
             }
         }
     }
