@@ -73,6 +73,7 @@ private fun AccountsScreenContent(
                         emoji = account.emoji,
                         title = account.title,
                         trailText = account.trailText,
+                        trailSubtext = account.convertedText,
                     )
                 }
             }

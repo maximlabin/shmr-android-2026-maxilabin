@@ -2,7 +2,7 @@ package ru.labinmaxim.financeapp.feature.accounts.data.repository
 
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.withContext
 import ru.labinmaxim.financeapp.core.data.local.dao.AccountDao
 import ru.labinmaxim.financeapp.core.data.local.dao.PendingOperationDao
@@ -11,12 +11,14 @@ import ru.labinmaxim.financeapp.core.data.local.entity.EntityType
 import ru.labinmaxim.financeapp.core.data.local.entity.OpType
 import ru.labinmaxim.financeapp.core.data.local.entity.PendingOperationEntity
 import ru.labinmaxim.financeapp.core.data.local.entity.SyncState
+import ru.labinmaxim.financeapp.core.data.preferences.CurrencyStore
 import ru.labinmaxim.financeapp.di.IoDispatcher
 import ru.labinmaxim.financeapp.core.domain.model.AccountDetails
 import ru.labinmaxim.financeapp.core.network.FinanceApi
 import ru.labinmaxim.financeapp.core.network.retryOn5xx
 import ru.labinmaxim.financeapp.core.sync.RemoteSync
 import ru.labinmaxim.financeapp.core.sync.SyncManager
+import ru.labinmaxim.financeapp.core.util.CurrencyConverter
 import ru.labinmaxim.financeapp.core.util.formatMoney
 import ru.labinmaxim.financeapp.feature.accounts.domain.model.Account
 import java.math.BigDecimal
@@ -49,32 +51,43 @@ class AccountsRepositoryImpl @Inject constructor(
     private val remoteSync: RemoteSync,
     private val syncManager: SyncManager,
     private val api: FinanceApi,
+    private val currencyStore: CurrencyStore,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) : AccountsRepository {
 
     override fun observeAccounts(): Flow<AccountsData> =
-        accountDao.observeAll().map { accounts ->
+        combine(accountDao.observeAll(), currencyStore.currency) { accounts, displayCurrency ->
             AccountsData(
-                items = accounts.map { it.toDomain() },
-                totalText = formatTotals(accounts),
+                items = accounts.map { it.toDomain(displayCurrency) },
+                totalText = formatConsolidatedTotal(accounts, displayCurrency),
             )
         }
 
     /**
-     * Balances in different currencies can't be added into one number, so the total
-     * is summed per currency and the sub-totals are shown side by side (e.g.
-     * "1 000 ₽  50 $"). With a single currency this collapses to one figure.
+     * Multi-currency net worth: every account's balance is converted to the user's chosen
+     * [displayCurrency] and summed into one figure. Balances in a currency with no known
+     * rate are grouped and appended as-is (e.g. "9 500 ₽  + 30 ¥") so nothing is dropped
+     * silently; with all rates known this collapses to a single converted total.
      */
-    private fun formatTotals(accounts: List<AccountEntity>): String {
-        if (accounts.isEmpty()) return formatMoney(BigDecimal.ZERO, DEFAULT_CURRENCY)
-        return accounts
-            .groupBy { it.currency }
-            .toSortedMap()
-            .map { (currency, group) ->
-                val sum = group.sumOf { it.balance.toBigDecimalOrNull() ?: BigDecimal.ZERO }
-                formatMoney(sum, currency)
+    private fun formatConsolidatedTotal(accounts: List<AccountEntity>, displayCurrency: String): String {
+        if (accounts.isEmpty()) return formatMoney(BigDecimal.ZERO, displayCurrency)
+        var converted = BigDecimal.ZERO
+        val unconvertible = mutableMapOf<String, BigDecimal>()
+        for (account in accounts) {
+            val balance = account.balance.toBigDecimalOrNull() ?: BigDecimal.ZERO
+            val inDisplay = CurrencyConverter.convert(balance, account.currency, displayCurrency)
+            if (inDisplay != null) {
+                converted += inDisplay
+            } else {
+                unconvertible[account.currency] = (unconvertible[account.currency] ?: BigDecimal.ZERO) + balance
             }
+        }
+        val total = formatMoney(converted, displayCurrency)
+        if (unconvertible.isEmpty()) return total
+        val rest = unconvertible.toSortedMap()
+            .map { (currency, sum) -> formatMoney(sum, currency) }
             .joinToString("  ")
+        return "$total  + $rest"
     }
 
     override suspend fun refresh() = withContext(ioDispatcher) {
@@ -172,7 +185,7 @@ class AccountsRepositoryImpl @Inject constructor(
         )
     }
 
-    private fun AccountEntity.toDomain() = Account(
+    private fun AccountEntity.toDomain(displayCurrency: String) = Account(
         id = localId.toString(),
         title = name,
         subtitle = currency,
@@ -180,7 +193,19 @@ class AccountsRepositoryImpl @Inject constructor(
         trailTag = currency,
         trailText = formatMoney(balance, currency),
         emoji = emoji,
+        convertedText = convertedEquivalent(displayCurrency),
     )
+
+    /**
+     * The account balance shown in the user's display currency (prefixed "≈"), or empty
+     * when the account is already in that currency or its currency has no known rate.
+     */
+    private fun AccountEntity.convertedEquivalent(displayCurrency: String): String {
+        if (currency == displayCurrency) return ""
+        val balance = balance.toBigDecimalOrNull() ?: return ""
+        val inDisplay = CurrencyConverter.convert(balance, currency, displayCurrency) ?: return ""
+        return "≈ ${formatMoney(inDisplay, displayCurrency)}"
+    }
 
     private fun AccountEntity.toDetails() = AccountDetails(
         localId = localId,
@@ -190,8 +215,4 @@ class AccountsRepositoryImpl @Inject constructor(
         balance = balance,
         currency = currency,
     )
-
-    private companion object {
-        const val DEFAULT_CURRENCY = "RUB"
-    }
 }

@@ -2,6 +2,7 @@ package ru.labinmaxim.financeapp.core.designsystem.component
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
@@ -30,6 +31,7 @@ fun IconListItem(
     title: String,
     trailText: String,
     modifier: Modifier = Modifier,
+    trailSubtext: String = "",
 ) {
     Heading (
         modifier = modifier.height(ListItemHeight),
@@ -52,10 +54,19 @@ fun IconListItem(
             }
         },
         trail = {
-            Text(
-                text = trailText,
-                style = MaterialTheme.typography.bodyLarge,
-            )
+            Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    text = trailText,
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                if (trailSubtext.isNotBlank()) {
+                    Text(
+                        text = trailSubtext,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
         },
     ) {
         Text(

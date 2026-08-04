@@ -2,9 +2,11 @@ package ru.labinmaxim.financeapp.feature.accounts.data.repository
 
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -22,6 +24,7 @@ import ru.labinmaxim.financeapp.core.data.local.entity.AccountEntity
 import ru.labinmaxim.financeapp.core.data.local.entity.EntityType
 import ru.labinmaxim.financeapp.core.data.local.entity.OpType
 import ru.labinmaxim.financeapp.core.data.local.entity.SyncState
+import ru.labinmaxim.financeapp.core.data.preferences.CurrencyStore
 import ru.labinmaxim.financeapp.core.network.FinanceApi
 import ru.labinmaxim.financeapp.core.sync.RemoteSync
 import ru.labinmaxim.financeapp.core.sync.SyncManager
@@ -34,6 +37,10 @@ class AccountsRepositoryImplTest {
     private val remoteSync = mockk<RemoteSync>(relaxed = true)
     private val syncManager = mockk<SyncManager>(relaxed = true)
     private val api = mockk<FinanceApi>(relaxed = true)
+    private val displayCurrency = MutableStateFlow("RUB")
+    private val currencyStore = mockk<CurrencyStore>().apply {
+        every { currency } returns displayCurrency
+    }
 
     private val repository = AccountsRepositoryImpl(
         accountDao = accountDao,
@@ -41,6 +48,7 @@ class AccountsRepositoryImplTest {
         remoteSync = remoteSync,
         syncManager = syncManager,
         api = api,
+        currencyStore = currencyStore,
         ioDispatcher = UnconfinedTestDispatcher(),
     )
 
@@ -59,7 +67,7 @@ class AccountsRepositoryImplTest {
     }
 
     @Test
-    fun `observeAccounts totals each currency separately instead of adding across them`() = runTest {
+    fun `observeAccounts consolidates every currency into the display currency`() = runTest {
         val accounts = listOf(
             account(localId = 1, balance = "100", currency = "RUB"),
             account(localId = 2, balance = "50", currency = "USD"),
@@ -68,8 +76,30 @@ class AccountsRepositoryImplTest {
 
         val data = repository.observeAccounts().first()
 
-        // Currencies are summed per code (sorted), never merged into one wrong number.
-        assertEquals("100 ₽  50 $", data.totalText)
+        // 100 ₽ + 50 $ * 90 = 4 600 ₽, summed into one figure in the display currency.
+        assertEquals("4 600 ₽", data.totalText)
+    }
+
+    @Test
+    fun `observeAccounts shows a foreign account's balance converted to the display currency`() = runTest {
+        val accounts = listOf(account(localId = 2, balance = "50", currency = "USD"))
+        coEvery { accountDao.observeAll() } returns flowOf(accounts)
+
+        val data = repository.observeAccounts().first()
+
+        // Native balance kept, display-currency equivalent shown underneath.
+        assertEquals("50 $", data.items.single().trailText)
+        assertEquals("≈ 4 500 ₽", data.items.single().convertedText)
+    }
+
+    @Test
+    fun `observeAccounts leaves an account already in the display currency without an equivalent`() = runTest {
+        val accounts = listOf(account(localId = 1, balance = "100", currency = "RUB"))
+        coEvery { accountDao.observeAll() } returns flowOf(accounts)
+
+        val data = repository.observeAccounts().first()
+
+        assertEquals("", data.items.single().convertedText)
     }
 
     @Test

@@ -17,7 +17,7 @@ class MoneyFormatTest {
 
     @Test
     fun `currencySymbol falls back to the raw code for unknown currency`() {
-        assertEquals("GBP", currencySymbol("GBP"))
+        assertEquals("JPY", currencySymbol("JPY"))
     }
 
     // endregion

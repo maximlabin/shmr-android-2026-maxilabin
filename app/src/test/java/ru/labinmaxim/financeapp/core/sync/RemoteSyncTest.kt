@@ -41,6 +41,7 @@ class RemoteSyncTest {
     private val transactionDao = mockk<TransactionDao>(relaxed = true)
     private val categoryDao = mockk<CategoryDao>(relaxed = true)
     private val pendingDao = mockk<PendingOperationDao>(relaxed = true)
+    private val balanceCalculator = PendingBalanceCalculator(transactionDao, categoryDao)
 
     private val sync = RemoteSync(
         api = api,
@@ -48,6 +49,7 @@ class RemoteSyncTest {
         transactionDao = transactionDao,
         categoryDao = categoryDao,
         pendingDao = pendingDao,
+        balanceCalculator = balanceCalculator,
         ioDispatcher = UnconfinedTestDispatcher(),
     )
 
@@ -280,6 +282,7 @@ class RemoteSyncTest {
             transactionDao = transactionDao,
             categoryDao = categoryDao,
             pendingDao = pendingDao,
+            balanceCalculator = balanceCalculator,
             ioDispatcher = UnconfinedTestDispatcher(testScheduler),
         )
         val op = pendingOp(EntityType.TRANSACTION, OpType.CREATE, targetLocalId = 1)
