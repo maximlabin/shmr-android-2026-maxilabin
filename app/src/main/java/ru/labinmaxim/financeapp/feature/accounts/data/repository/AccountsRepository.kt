@@ -188,9 +188,7 @@ class AccountsRepositoryImpl @Inject constructor(
     private fun AccountEntity.toDomain(displayCurrency: String) = Account(
         id = localId.toString(),
         title = name,
-        subtitle = currency,
         createdAt = createdAt,
-        trailTag = currency,
         trailText = formatMoney(balance, currency),
         emoji = emoji,
         convertedText = convertedEquivalent(displayCurrency),

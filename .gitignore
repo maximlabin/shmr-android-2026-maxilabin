@@ -26,6 +26,8 @@ render.experimental.xml
 # Keystore files
 *.jks
 *.keystore
+# Release signing credentials (use keystore.properties.example as a template)
+keystore.properties
 
 # Google Services (e.g. APIs or Firebase)
 google-services.json

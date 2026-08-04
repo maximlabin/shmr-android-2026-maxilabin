@@ -16,6 +16,28 @@ val localProperties = Properties().apply {
     }
 }
 
+// Signing credentials for the release build. Read from keystore.properties (gitignored)
+// with an environment-variable fallback for CI, so `assembleRelease` needs no manual edits.
+// See keystore.properties.example.
+val keystoreProperties = Properties().apply {
+    val file = rootProject.file("keystore.properties")
+    if (file.exists()) {
+        file.inputStream().use { load(it) }
+    }
+}
+
+fun signingProp(key: String, env: String): String? =
+    keystoreProperties.getProperty(key) ?: System.getenv(env)
+
+// API token: local.properties first, then the API_TOKEN env var (CI). Empty ⇒ runtime 401, not a build failure.
+val apiToken: String =
+    localProperties.getProperty("API_TOKEN") ?: System.getenv("API_TOKEN") ?: ""
+
+// A release keystore is available only when its store file actually exists on this machine.
+// Otherwise the release build falls back to debug signing so it still yields an installable APK.
+val releaseStoreFile: String? = signingProp("storeFile", "RELEASE_STORE_FILE")
+val hasReleaseSigning: Boolean = releaseStoreFile != null && rootProject.file(releaseStoreFile).exists()
+
 android {
     namespace = "ru.labinmaxim.financeapp"
     compileSdk {
@@ -31,12 +53,21 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        // Токен задаётся в local.properties: API_TOKEN=<ваш токен>
-        buildConfigField(
-            "String",
-            "API_TOKEN",
-            "\"${localProperties.getProperty("API_TOKEN").orEmpty()}\"",
-        )
+        // Токен задаётся в local.properties (API_TOKEN=<токен>) или в переменной окружения API_TOKEN.
+        buildConfigField("String", "API_TOKEN", "\"$apiToken\"")
+    }
+
+    signingConfigs {
+        // Created only when a real release keystore is configured; otherwise the release
+        // build reuses the default debug signing config below.
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = rootProject.file(releaseStoreFile!!)
+                storePassword = signingProp("storePassword", "RELEASE_STORE_PASSWORD")
+                keyAlias = signingProp("keyAlias", "RELEASE_KEY_ALIAS")
+                keyPassword = signingProp("keyPassword", "RELEASE_KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
@@ -46,6 +77,13 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            // Real release key when configured, debug key otherwise — so a fresh checkout
+            // (no keystore.properties) still produces a signed, installable release APK.
+            signingConfig = if (hasReleaseSigning) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
         }
     }
     compileOptions {

@@ -119,9 +119,7 @@ class AccountsViewModelTest {
     private fun account(id: String = "1") = Account(
         id = id,
         title = "Cash",
-        subtitle = "RUB",
         createdAt = "2026-07-01",
-        trailTag = "RUB",
         trailText = "300 ₽",
         emoji = "💵",
     )
