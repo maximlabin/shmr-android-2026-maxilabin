@@ -96,6 +96,7 @@ private val ConfirmIconSize = 24.dp
 fun AddTransactionSheet(
     amount: String,
     onAmountChange: (String) -> Unit,
+    currencySymbol: String,
     categoryText: String,
     dateText: String,
     timeText: String,
@@ -129,7 +130,7 @@ fun AddTransactionSheet(
             AmountArea(
                 value = amountField.value,
                 onValueChange = { amountField.value = it },
-                currencySymbol = stringResource(R.string.add_transaction_currency),
+                currencySymbol = currencySymbol,
             )
             Spacer(modifier = Modifier.height(FormTopSpacing))
             FormRow(
@@ -341,6 +342,7 @@ private fun AddTransactionSheetPreview() {
         AddTransactionSheet(
             amount = "214",
             onAmountChange = {},
+            currencySymbol = "₽",
             categoryText = "Ремонт",
             dateText = "20 февраля",
             timeText = "23:42",
@@ -359,6 +361,7 @@ private fun AddTransactionSheetDarkPreview() {
         AddTransactionSheet(
             amount = "214",
             onAmountChange = {},
+            currencySymbol = "₽",
             categoryText = "Ремонт",
             dateText = "20 февраля",
             timeText = "23:42",

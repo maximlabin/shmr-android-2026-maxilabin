@@ -25,6 +25,7 @@ import ru.labinmaxim.financeapp.core.designsystem.component.AddTransactionSheet
 import ru.labinmaxim.financeapp.core.designsystem.component.ErrorDialog
 import ru.labinmaxim.financeapp.core.domain.model.AccountDetails
 import ru.labinmaxim.financeapp.core.domain.model.Category
+import ru.labinmaxim.financeapp.core.util.currencySymbol
 import ru.labinmaxim.financeapp.core.util.formatMoney
 import java.time.LocalDate
 import java.time.LocalTime
@@ -102,6 +103,7 @@ private fun TransactionEditSheet(
     AddTransactionSheet(
         amount = content.amount,
         onAmountChange = onAmountChange,
+        currencySymbol = currencySymbol(content.selectedAccount?.currency ?: "RUB"),
         categoryText = content.selectedCategory?.let { "${it.emoji} ${it.name}" } ?: notSelected,
         dateText = content.date.format(DateFormatter),
         timeText = content.time.format(TimeFormatter),
