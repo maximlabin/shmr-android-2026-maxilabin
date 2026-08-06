@@ -117,6 +117,11 @@
     <string name="pin_unlock_title">Введите ПИН-код</string>
     <string name="pin_wrong">Неверный ПИН-код</string>
 
+    <string name="biometric_title">Face ID</string>
+    <string name="biometric_hint">Используйте отпечаток пальца для быстрого входа</string>
+    <string name="biometric_toggle_label" translatable="false">Face ID / Touch ID</string>
+    <string name="biometric_disclaimer">Биометрические данные хранятся только на вашем устройстве и не передаются в банк.</string>
+
     <string name="settings_about">О приложении</string>
     <string name="about_title">О приложении</string>
     <string name="about_subtitle">Финансовое приложение · SHMR 2026</string>

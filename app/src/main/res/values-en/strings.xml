@@ -115,6 +115,10 @@
     <string name="pin_unlock_title">Enter PIN</string>
     <string name="pin_wrong">Wrong PIN</string>
 
+    <string name="biometric_title">Face ID</string>
+    <string name="biometric_hint">Use your fingerprint for quick sign-in</string>
+    <string name="biometric_disclaimer">Biometric data is stored only on your device and is never sent to the bank.</string>
+
     <string name="settings_about">About the app</string>
     <string name="about_title">About the app</string>
     <string name="about_subtitle">Finance app · SHMR 2026</string>

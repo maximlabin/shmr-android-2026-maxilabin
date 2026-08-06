@@ -45,6 +45,7 @@ import ru.labinmaxim.financeapp.core.network.ConnectivityObserver
 import ru.labinmaxim.financeapp.feature.settings.presentation.LanguageViewModel
 import ru.labinmaxim.financeapp.feature.security.presentation.LockScreen
 import ru.labinmaxim.financeapp.feature.security.presentation.LockViewModel
+import ru.labinmaxim.financeapp.feature.security.presentation.BiometricSheet
 import ru.labinmaxim.financeapp.feature.security.presentation.PinSheet
 import ru.labinmaxim.financeapp.feature.settings.presentation.CurrencySheet
 import ru.labinmaxim.financeapp.feature.settings.presentation.SettingsItem
@@ -140,6 +141,7 @@ private fun FinanceAppRoot(
     var showSettings by remember { mutableStateOf(false) }
     var showPin by remember { mutableStateOf(false) }
     var showCurrency by remember { mutableStateOf(false) }
+    var showBiometric by remember { mutableStateOf(false) }
     val showFab = current is AppScreen.Expenses || current is AppScreen.Income ||
         current is AppScreen.Accounts
     val isOnline by connectivityViewModel.isOnline.collectAsStateWithLifecycle()
@@ -208,6 +210,7 @@ private fun FinanceAppRoot(
                             SettingsItem.ARTICLES -> backStack.add(AppScreen.Categories)
                             SettingsItem.PIN -> showPin = true
                             SettingsItem.CURRENCY -> showCurrency = true
+                            SettingsItem.BIOMETRY -> showBiometric = true
                             else -> Unit
                         }
                     },
@@ -222,6 +225,9 @@ private fun FinanceAppRoot(
             }
             if (showCurrency) {
                 CurrencySheet(onDismiss = { showCurrency = false })
+            }
+            if (showBiometric) {
+                BiometricSheet(onDismiss = { showBiometric = false })
             }
             OfflineBanner(
                 visible = !isOnline && !offlineBannerDismissed,
