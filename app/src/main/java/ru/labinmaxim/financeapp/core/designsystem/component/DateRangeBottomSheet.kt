@@ -36,7 +36,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -59,13 +58,6 @@ private val FieldVerticalPadding = 10.dp
 private val ButtonsTopPadding = 32.dp
 private val ButtonsBottomPadding = 32.dp
 private val ButtonsSpacing = 12.dp
-
-private val CalendarBackground = Color.White
-private val CalendarSelectedDay = Color(0xFF6750A4)
-private val CalendarRangeDay = Color(0xFFE7E3F2)
-private val CalendarDayText = Color(0xFF1D1B20)
-private val CalendarWeekdayText = Color(0xFF49454F)
-private val CalendarBorderColor = Color(0xFFC4C7C5)
 
 private val RU_MONTHS = listOf(
     "Январь", "Февраль", "Март", "Апрель", "Май", "Июнь",
@@ -115,7 +107,7 @@ fun DateRangeBottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = CalendarBackground,
+        containerColor = MaterialTheme.colorScheme.surface,
     ) {
         Column(
             modifier = Modifier
@@ -126,7 +118,7 @@ fun DateRangeBottomSheet(
                 text = stringResource(R.string.analytics_custom_period_title),
                 fontSize = SheetTitleFontSize,
                 fontWeight = FontWeight.Medium,
-                color = CalendarDayText,
+                color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(
                     start = SheetHorizontalPadding,
                     end = SheetHorizontalPadding,
@@ -141,7 +133,7 @@ fun DateRangeBottomSheet(
                 horizontalArrangement = Arrangement.spacedBy(FieldSpacing),
             ) {
                 DateField(text = formatChip(startMillis), modifier = Modifier.weight(1f))
-                Text("—", style = MaterialTheme.typography.bodyMedium, color = CalendarBorderColor)
+                Text("—", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.outlineVariant)
                 DateField(text = formatChip(endMillis), modifier = Modifier.weight(1f))
             }
             Spacer(modifier = Modifier.height(8.dp))
@@ -224,14 +216,14 @@ private fun CalendarMonth(
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
                         contentDescription = null,
-                        tint = CalendarDayText,
+                        tint = MaterialTheme.colorScheme.onSurface,
                     )
                 }
                 IconButton(onClick = onNext, modifier = Modifier.align(Alignment.CenterEnd)) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                         contentDescription = null,
-                        tint = CalendarDayText,
+                        tint = MaterialTheme.colorScheme.onSurface,
                     )
                 }
             }
@@ -239,7 +231,7 @@ private fun CalendarMonth(
                 text = "${RU_MONTHS[month]} $year",
                 fontWeight = FontWeight.Medium,
                 fontSize = 16.sp,
-                color = CalendarDayText,
+                color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.align(Alignment.Center),
             )
         }
@@ -255,7 +247,7 @@ private fun CalendarMonth(
                     textAlign = TextAlign.Center,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
-                    color = CalendarWeekdayText,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
@@ -309,6 +301,8 @@ private fun CalendarDayCell(
     val isInRange = hasRange && dayMillis > effectiveStart!! && dayMillis < effectiveEnd!!
     val showRangeBg = hasRange && (isStart || isEnd || isInRange)
 
+    val rangeFill = MaterialTheme.colorScheme.secondaryContainer
+    val selectedFill = MaterialTheme.colorScheme.primary
     Box(
         modifier = modifier
             .height(40.dp)
@@ -318,7 +312,7 @@ private fun CalendarDayCell(
                     val right = if (isEnd) size.width / 2 else size.width
                     if (right > left) {
                         drawRect(
-                            color = CalendarRangeDay,
+                            color = rangeFill,
                             topLeft = Offset(left, 0f),
                             size = Size(right - left, size.height),
                         )
@@ -326,7 +320,7 @@ private fun CalendarDayCell(
                 }
                 if (isStart || isEnd) {
                     drawCircle(
-                        color = CalendarSelectedDay,
+                        color = selectedFill,
                         radius = size.height / 2,
                         center = Offset(size.width / 2, size.height / 2),
                     )
@@ -338,7 +332,11 @@ private fun CalendarDayCell(
         Text(
             text = day.toString(),
             fontSize = 14.sp,
-            color = if (isStart || isEnd) Color.White else CalendarDayText,
+            color = if (isStart || isEnd) {
+                MaterialTheme.colorScheme.onPrimary
+            } else {
+                MaterialTheme.colorScheme.onSurface
+            },
             textAlign = TextAlign.Center,
         )
     }
@@ -348,14 +346,14 @@ private fun CalendarDayCell(
 private fun DateField(text: String, modifier: Modifier = Modifier) {
     Surface(
         shape = MaterialTheme.shapes.small,
-        color = CalendarBackground,
-        border = BorderStroke(1.dp, CalendarBorderColor),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = modifier,
     ) {
         Text(
             text = text,
             style = MaterialTheme.typography.bodyMedium,
-            color = CalendarDayText,
+            color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(vertical = FieldVerticalPadding),

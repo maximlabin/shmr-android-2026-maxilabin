@@ -40,7 +40,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -91,7 +90,7 @@ internal fun <T> SelectionBottomSheet(
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = Color.White,
+        containerColor = MaterialTheme.colorScheme.surface,
     ) {
         Column(
             modifier = Modifier
@@ -191,10 +190,6 @@ private fun OptionRow(
 
 // --- Date picker (analytics custom-period calendar, single date) -------------
 
-private val CalendarSelectedDay = Color(0xFF6750A4)
-private val CalendarDayText = Color(0xFF1D1B20)
-private val CalendarWeekdayText = Color(0xFF49454F)
-
 private val RU_MONTHS = listOf(
     "Январь", "Февраль", "Март", "Апрель", "Май", "Июнь",
     "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь",
@@ -220,7 +215,7 @@ internal fun DatePickerBottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = Color.White,
+        containerColor = MaterialTheme.colorScheme.surface,
     ) {
         Column(
             modifier = Modifier
@@ -231,7 +226,7 @@ internal fun DatePickerBottomSheet(
                 text = stringResource(R.string.transaction_edit_date),
                 fontSize = SelectionSheetTitleFontSize,
                 fontWeight = FontWeight.Bold,
-                color = CalendarDayText,
+                color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(
                     start = SelectionSheetHorizontalPadding,
                     end = SelectionSheetHorizontalPadding,
@@ -312,14 +307,14 @@ private fun CalendarMonth(
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
                         contentDescription = null,
-                        tint = CalendarDayText,
+                        tint = MaterialTheme.colorScheme.onSurface,
                     )
                 }
                 IconButton(onClick = onNext, modifier = Modifier.align(Alignment.CenterEnd)) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                         contentDescription = null,
-                        tint = CalendarDayText,
+                        tint = MaterialTheme.colorScheme.onSurface,
                     )
                 }
             }
@@ -327,7 +322,7 @@ private fun CalendarMonth(
                 text = "${RU_MONTHS[month]} $year",
                 fontWeight = FontWeight.Medium,
                 fontSize = 16.sp,
-                color = CalendarDayText,
+                color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.align(Alignment.Center),
             )
         }
@@ -343,7 +338,7 @@ private fun CalendarMonth(
                     textAlign = TextAlign.Center,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
-                    color = CalendarWeekdayText,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
@@ -384,13 +379,14 @@ private fun CalendarDayCell(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val selectedCircle = MaterialTheme.colorScheme.primary
     Box(
         modifier = modifier
             .height(40.dp)
             .drawBehind {
                 if (selected) {
                     drawCircle(
-                        color = CalendarSelectedDay,
+                        color = selectedCircle,
                         radius = size.height / 2,
                         center = Offset(size.width / 2, size.height / 2),
                     )
@@ -402,7 +398,7 @@ private fun CalendarDayCell(
         Text(
             text = day.toString(),
             fontSize = 14.sp,
-            color = if (selected) Color.White else CalendarDayText,
+            color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
         )
     }

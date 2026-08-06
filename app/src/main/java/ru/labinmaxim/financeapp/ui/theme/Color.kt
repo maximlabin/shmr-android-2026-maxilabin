@@ -25,3 +25,7 @@ val BottomNavSelectedIndicator = Color(0xFFE8DEF8)
 
 val KeyboardBackground = Color(0xFFE6E0E9)
 val KeyboardKey = Color(0xFFFFFFFF)
+// Dark-theme counterparts: a dim tray with keys one step lighter, so light key text
+// keeps enough contrast (the light values above wash out on a dark surface).
+val KeyboardBackgroundDark = Color(0xFF211F26)
+val KeyboardKeyDark = Color(0xFF49454F)

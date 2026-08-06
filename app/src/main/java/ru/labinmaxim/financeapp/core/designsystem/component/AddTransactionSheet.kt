@@ -32,7 +32,6 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -64,12 +63,10 @@ private val RowContentSpacing = 16.dp
 private val RowIconSize = 40.dp
 private val RowIconGlyphSize = 16.dp
 private val RowIconBorderWidth = 0.75.dp
-private val RowIconBorderColor = Color(0xFFC4C7C5)
 private val ChipHorizontalPadding = 12.dp
 private val ChipVerticalPadding = 6.dp
 
 private val KeyboardTopSpacing = 45.dp
-private val SheetBackground = Color(0xFFFFFFFF)
 
 private val ConfirmFabSize = 56.dp
 private val ConfirmFabCorner = 28.dp
@@ -108,7 +105,7 @@ fun AddTransactionSheet(
         sheetState = sheetState,
         modifier = modifier,
         shape = RoundedCornerShape(topStart = SheetCornerRadius, topEnd = SheetCornerRadius),
-        containerColor = SheetBackground,
+        containerColor = MaterialTheme.colorScheme.surface,
         contentWindowInsets = { WindowInsets(0) },
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -251,7 +248,7 @@ internal fun FormRow(
             Surface(
                 shape = CircleShape,
                 color = MaterialTheme.colorScheme.secondaryContainer,
-                border = BorderStroke(RowIconBorderWidth, RowIconBorderColor),
+                border = BorderStroke(RowIconBorderWidth, MaterialTheme.colorScheme.outlineVariant),
                 modifier = Modifier.size(RowIconSize),
             ) {
                 Box(contentAlignment = Alignment.Center) {
@@ -297,6 +294,24 @@ internal fun ValueChip(text: String) {
 @Composable
 private fun AddTransactionSheetPreview() {
     Shmrandroid2026maximlabinTheme {
+        AddTransactionSheet(
+            amount = "214",
+            onAmountChange = {},
+            categoryText = "Ремонт",
+            dateText = "20 февраля",
+            timeText = "23:42",
+            accountText = "Сбер",
+            onConfirm = {},
+            onDismiss = {},
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Preview(showBackground = true, widthDp = 412, heightDp = 892)
+@Composable
+private fun AddTransactionSheetDarkPreview() {
+    Shmrandroid2026maximlabinTheme(darkTheme = true) {
         AddTransactionSheet(
             amount = "214",
             onAmountChange = {},

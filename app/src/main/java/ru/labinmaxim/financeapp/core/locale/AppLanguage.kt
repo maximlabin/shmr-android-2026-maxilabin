@@ -11,10 +11,7 @@ enum class AppLanguage(
     val nativeName: String,
 ) {
     RUSSIAN("ru", "🇷🇺", "Русский"),
-    ENGLISH("en", "🇬🇧", "English"),
-    GERMAN("de", "🇩🇪", "Deutsch"),
-    FRENCH("fr", "🇫🇷", "Français"),
-    SPANISH("es", "🇪🇸", "Español");
+    ENGLISH("en", "🇬🇧", "English");
 
     companion object {
         val DEFAULT = RUSSIAN

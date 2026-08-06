@@ -28,9 +28,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ru.labinmaxim.financeapp.R
-import ru.labinmaxim.financeapp.ui.theme.KeyboardBackground
-import ru.labinmaxim.financeapp.ui.theme.KeyboardKey
 import ru.labinmaxim.financeapp.ui.theme.Shmrandroid2026maximlabinTheme
+import ru.labinmaxim.financeapp.ui.theme.keyboardColors
 
 private val KeyboardPadding = 6.dp
 private val KeyboardBottomBlockHeight = 20.dp
@@ -68,7 +67,7 @@ fun NumericKeyboard(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxWidth()
-        .background(KeyboardBackground)
+        .background(keyboardColors.background)
     ) {
         Column(
             modifier = Modifier
@@ -134,7 +133,7 @@ private fun RowScope.KeyCell(
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(KeyCornerRadius),
-        color = KeyboardKey,
+        color = keyboardColors.key,
         shadowElevation = KeyElevation,
         modifier = Modifier
             .weight(1f)
@@ -150,6 +149,14 @@ private fun RowScope.KeyCell(
 @Composable
 private fun NumericKeyboardPreview() {
     Shmrandroid2026maximlabinTheme {
+        NumericKeyboard(onDigitClick = {}, onDecimalClick = {}, onDeleteClick = {})
+    }
+}
+
+@Preview(showBackground = true, widthDp = 412)
+@Composable
+private fun NumericKeyboardDarkPreview() {
+    Shmrandroid2026maximlabinTheme(darkTheme = true) {
         NumericKeyboard(onDigitClick = {}, onDecimalClick = {}, onDeleteClick = {})
     }
 }

@@ -29,8 +29,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ru.labinmaxim.financeapp.R
-import ru.labinmaxim.financeapp.ui.theme.KeyboardBackground
-import ru.labinmaxim.financeapp.ui.theme.KeyboardKey
+import ru.labinmaxim.financeapp.ui.theme.keyboardColors
 import ru.labinmaxim.financeapp.ui.theme.Shmrandroid2026maximlabinTheme
 
 private val KeypadPadding = 6.dp
@@ -70,7 +69,7 @@ fun PinKeypad(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(KeyboardBackground)
+            .background(keyboardColors.background)
             .padding(KeypadPadding),
         verticalArrangement = Arrangement.spacedBy(KeySpacing),
     ) {
@@ -123,7 +122,7 @@ private fun RowScope.KeyCell(
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(KeyCornerRadius),
-        color = KeyboardKey,
+        color = keyboardColors.key,
         shadowElevation = KeyElevation,
         modifier = Modifier
             .weight(1f)
