@@ -1,6 +1,7 @@
 package ru.labinmaxim.financeapp.core.util
 
 import java.math.BigDecimal
+import java.math.RoundingMode
 
 private val CURRENCY_SYMBOLS = mapOf(
     "RUB" to "₽",
@@ -14,7 +15,13 @@ fun currencySymbol(currency: String): String = CURRENCY_SYMBOLS[currency] ?: cur
 
 fun formatMoney(amount: BigDecimal, currency: String): String {
     val noDecimals = amount.stripTrailingZeros().scale() <= 0
-    val normalized = if (noDecimals) amount.setScale(0) else amount.setScale(2)
+    // Round rather than throw: converted amounts (multi-currency) can carry a long
+    // fractional tail, and setScale without a mode uses UNNECESSARY → ArithmeticException.
+    val normalized = if (noDecimals) {
+        amount.setScale(0, RoundingMode.HALF_UP)
+    } else {
+        amount.setScale(2, RoundingMode.HALF_UP)
+    }
     val plain = normalized.toPlainString()
     val sign = if (plain.startsWith("-")) "-" else ""
     val digits = plain.removePrefix("-")

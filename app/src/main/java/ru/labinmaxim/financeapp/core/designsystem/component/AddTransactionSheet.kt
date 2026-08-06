@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Schedule
@@ -30,10 +31,18 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import ru.labinmaxim.financeapp.R
@@ -41,8 +50,10 @@ import ru.labinmaxim.financeapp.core.designsystem.icon.AppIcons
 import ru.labinmaxim.financeapp.core.designsystem.icon.Account
 import ru.labinmaxim.financeapp.core.designsystem.icon.Card
 import ru.labinmaxim.financeapp.core.designsystem.icon.Time
-import ru.labinmaxim.financeapp.core.util.appendAmountDigit
-import ru.labinmaxim.financeapp.core.util.appendAmountSeparator
+import ru.labinmaxim.financeapp.core.util.AmountEdit
+import ru.labinmaxim.financeapp.core.util.amountBackspace
+import ru.labinmaxim.financeapp.core.util.amountInsertDigit
+import ru.labinmaxim.financeapp.core.util.amountInsertSeparator
 import ru.labinmaxim.financeapp.ui.theme.ChartPurple
 import ru.labinmaxim.financeapp.ui.theme.Shmrandroid2026maximlabinTheme
 
@@ -50,8 +61,8 @@ private val SheetCornerRadius = 24.dp
 private val SheetContentTopSpacing = 24.dp
 private val AmountAreaHeight = 80.dp
 private val AmountRowSpacing = 4.dp
-private val AmountCursorWidth = 2.dp
-private val AmountCursorHeight = 48.dp
+// Extra width past the measured text so the caret at the end stays visible.
+private val AmountCaretPadding = 10.dp
 private val AmountUnderlineTopSpacing = 2.dp
 private val AmountUnderlineWidth = 200.dp
 private val AmountUnderlineHeight = 1.dp
@@ -99,6 +110,11 @@ fun AddTransactionSheet(
     showDelete: Boolean = false,
     onDelete: () -> Unit = {},
 ) {
+    val amountField = rememberAmountField(amount)
+    fun applyEdit(edit: AmountEdit) {
+        amountField.value = TextFieldValue(edit.text, TextRange(edit.cursor))
+        onAmountChange(edit.text)
+    }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -111,7 +127,8 @@ fun AddTransactionSheet(
         Column(modifier = Modifier.fillMaxWidth()) {
             Spacer(modifier = Modifier.height(SheetContentTopSpacing))
             AmountArea(
-                amount = amount,
+                value = amountField.value,
+                onValueChange = { amountField.value = it },
                 currencySymbol = stringResource(R.string.add_transaction_currency),
             )
             Spacer(modifier = Modifier.height(FormTopSpacing))
@@ -174,16 +191,49 @@ fun AddTransactionSheet(
             }
             Spacer(modifier = Modifier.height(KeyboardTopSpacing))
             NumericKeyboard(
-                onDigitClick = { onAmountChange(appendAmountDigit(amount, it)) },
-                onDecimalClick = { onAmountChange(appendAmountSeparator(amount)) },
-                onDeleteClick = { onAmountChange(amount.dropLast(1)) },
+                onDigitClick = { applyEdit(amountInsertDigit(amountField.value.text, amountField.value.selection.start, amountField.value.selection.end, it)) },
+                onDecimalClick = { applyEdit(amountInsertSeparator(amountField.value.text, amountField.value.selection.start, amountField.value.selection.end)) },
+                onDeleteClick = { applyEdit(amountBackspace(amountField.value.text, amountField.value.selection.start, amountField.value.selection.end)) },
             )
         }
     }
 }
 
+/**
+ * Holds the amount as an editable [TextFieldValue] so the caret position survives across
+ * keypad edits. Re-syncs from [amount] only when it diverges from our own text (e.g. the
+ * screen loads or resets it), which keeps the caret put during normal typing.
+ */
 @Composable
-internal fun AmountArea(amount: String, currencySymbol: String) {
+internal fun rememberAmountField(amount: String): MutableState<TextFieldValue> {
+    val state = remember { mutableStateOf(TextFieldValue(amount, TextRange(amount.length))) }
+    if (amount != state.value.text) {
+        state.value = TextFieldValue(amount, TextRange(amount.length))
+    }
+    return state
+}
+
+/**
+ * The large amount line: an editable, read-only [BasicTextField] (the on-screen
+ * [NumericKeyboard] drives input, so the system IME stays hidden) whose caret can be
+ * tapped/dragged to edit mid-number, followed by the currency symbol. The field hugs its
+ * text width via [rememberTextMeasurer] so the number+symbol pair stays centred.
+ */
+@Composable
+internal fun AmountArea(
+    value: TextFieldValue,
+    onValueChange: (TextFieldValue) -> Unit,
+    currencySymbol: String,
+) {
+    val textStyle = MaterialTheme.typography.displayMedium.copy(
+        color = MaterialTheme.colorScheme.onSurface,
+    )
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val fieldWidth = remember(value.text, textStyle) {
+        val measured = measurer.measure(value.text.ifEmpty { "0" }, textStyle).size.width
+        with(density) { measured.toDp() } + AmountCaretPadding
+    }
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -195,25 +245,19 @@ internal fun AmountArea(amount: String, currencySymbol: String) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(AmountRowSpacing),
         ) {
-            Text(
-                text = amount.ifEmpty { "0" },
-                style = MaterialTheme.typography.displayMedium,
-                color = if (amount.isEmpty()) {
-                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
-                } else {
-                    MaterialTheme.colorScheme.onSurface
-                },
+            BasicTextField(
+                value = value,
+                onValueChange = onValueChange,
+                readOnly = true,
+                singleLine = true,
+                textStyle = textStyle,
+                cursorBrush = SolidColor(ChartPurple),
+                modifier = Modifier.width(fieldWidth),
             )
             Text(
                 text = currencySymbol,
                 style = MaterialTheme.typography.displayMedium,
                 color = MaterialTheme.colorScheme.onSurface,
-            )
-            Box(
-                modifier = Modifier
-                    .width(AmountCursorWidth)
-                    .height(AmountCursorHeight)
-                    .background(ChartPurple),
             )
         }
         Spacer(modifier = Modifier.height(AmountUnderlineTopSpacing))

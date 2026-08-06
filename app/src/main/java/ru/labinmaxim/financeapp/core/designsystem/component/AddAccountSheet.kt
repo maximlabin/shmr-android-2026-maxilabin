@@ -25,23 +25,25 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import ru.labinmaxim.financeapp.R
 import ru.labinmaxim.financeapp.core.designsystem.icon.AppIcons
 import ru.labinmaxim.financeapp.core.designsystem.icon.Account
 import ru.labinmaxim.financeapp.core.designsystem.icon.Card
-import ru.labinmaxim.financeapp.core.util.appendAmountDigit
-import ru.labinmaxim.financeapp.core.util.appendAmountSeparator
+import ru.labinmaxim.financeapp.core.util.AmountEdit
+import ru.labinmaxim.financeapp.core.util.amountBackspace
+import ru.labinmaxim.financeapp.core.util.amountInsertDigit
+import ru.labinmaxim.financeapp.core.util.amountInsertSeparator
 import ru.labinmaxim.financeapp.ui.theme.Shmrandroid2026maximlabinTheme
 
 private val SheetCornerRadius = 24.dp
 private val SheetContentTopSpacing = 24.dp
 private val FormTopSpacing = 16.dp
 private val KeyboardTopSpacing = 45.dp
-private val SheetBackground = Color(0xFFFFFFFF)
 
 private val ConfirmFabSize = 56.dp
 private val ConfirmFabCorner = 28.dp
@@ -73,18 +75,27 @@ fun AddAccountSheet(
     showDelete: Boolean = false,
     onDelete: () -> Unit = {},
 ) {
+    val amountField = rememberAmountField(balance)
+    fun applyEdit(edit: AmountEdit) {
+        amountField.value = TextFieldValue(edit.text, TextRange(edit.cursor))
+        onBalanceChange(edit.text)
+    }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         modifier = modifier,
         shape = RoundedCornerShape(topStart = SheetCornerRadius, topEnd = SheetCornerRadius),
-        containerColor = SheetBackground,
+        containerColor = MaterialTheme.colorScheme.surface,
         contentWindowInsets = { WindowInsets(0) },
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Spacer(modifier = Modifier.height(SheetContentTopSpacing))
-            AmountArea(amount = balance, currencySymbol = currencySymbol)
+            AmountArea(
+                value = amountField.value,
+                onValueChange = { amountField.value = it },
+                currencySymbol = currencySymbol,
+            )
             Spacer(modifier = Modifier.height(FormTopSpacing))
             FormRow(
                 icon = AppIcons.Account,
@@ -138,11 +149,11 @@ fun AddAccountSheet(
             }
             Spacer(modifier = Modifier.height(KeyboardTopSpacing))
             NumericKeyboard(
-                // Keep the balance clean: replace the lone "0" on first digit and
-                // fall back to "0" once everything is deleted (no empty amount).
-                onDigitClick = { onBalanceChange(appendAmountDigit(balance, it)) },
-                onDecimalClick = { onBalanceChange(appendAmountSeparator(balance)) },
-                onDeleteClick = { onBalanceChange(balance.dropLast(1).ifEmpty { "0" }) },
+                // Keys act at the caret so the balance can be edited mid-number, not just
+                // appended; the helpers keep it money-shaped and never empty.
+                onDigitClick = { applyEdit(amountInsertDigit(amountField.value.text, amountField.value.selection.start, amountField.value.selection.end, it)) },
+                onDecimalClick = { applyEdit(amountInsertSeparator(amountField.value.text, amountField.value.selection.start, amountField.value.selection.end)) },
+                onDeleteClick = { applyEdit(amountBackspace(amountField.value.text, amountField.value.selection.start, amountField.value.selection.end)) },
             )
         }
     }

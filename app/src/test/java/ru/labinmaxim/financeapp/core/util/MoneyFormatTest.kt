@@ -54,6 +54,17 @@ class MoneyFormatTest {
         assertEquals("10 $", formatMoney(BigDecimal("10"), "USD"))
     }
 
+    @Test
+    fun `formatMoney rounds a long fractional tail to two decimals instead of crashing`() {
+        // Converted (multi-currency) amounts carry many decimals; must not throw.
+        assertEquals("11,67 $", formatMoney(BigDecimal("11.6666666667"), "USD"))
+    }
+
+    @Test
+    fun `formatMoney rounds a near-integer converted amount without crashing`() {
+        assertEquals("11,11 $", formatMoney(BigDecimal("1000").divide(BigDecimal("90"), java.math.MathContext(12)), "USD"))
+    }
+
     // endregion
 
     // region formatMoney(String, String)
