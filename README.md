@@ -14,6 +14,35 @@ Android-приложение для учёта доходов, расходов 
 - Блокировка входа: PIN-код (шифрованное хранилище) и биометрия (Face ID / Touch ID)
 - Тёмная тема, локализация (русский / английский)
 
+## Скриншоты
+
+<table>
+  <tr>
+    <td><img src="docs/screenshots/accounts.png" width="200" alt="Счета"></td>
+    <td><img src="docs/screenshots/add-account.png" width="200" alt="Создание счёта"></td>
+    <td><img src="docs/screenshots/add-transaction.png" width="200" alt="Новая операция"></td>
+    <td><img src="docs/screenshots/settings.png" width="200" alt="Настройки"></td>
+  </tr>
+  <tr>
+    <td align="center">Счета</td>
+    <td align="center">Создание счёта</td>
+    <td align="center">Новая операция</td>
+    <td align="center">Настройки</td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/biometric.png" width="200" alt="Биометрия"></td>
+    <td><img src="docs/screenshots/dark-settings.png" width="200" alt="Тёмная тема"></td>
+    <td><img src="docs/screenshots/dark-biometric.png" width="200" alt="Биометрия · тёмная"></td>
+    <td><img src="docs/screenshots/dark-keyboard.png" width="200" alt="Клавиатура · тёмная"></td>
+  </tr>
+  <tr>
+    <td align="center">Биометрия</td>
+    <td align="center">Тёмная тема</td>
+    <td align="center">Биометрия · тёмная</td>
+    <td align="center">Клавиатура · тёмная</td>
+  </tr>
+</table>
+
 ## Стек
 
 | Слой | Технологии |
